@@ -39,14 +39,197 @@
     }
     button { cursor: pointer; font-weight: 600; }
     button:hover { filter: brightness(1.1); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
     .btn-green { background: var(--accent); border: none; }
     .btn-amber { background: var(--accent-2); color: #0f172a; border: none; }
     .btn-red { background: var(--danger); border: none; }
     .btn-blue { background: var(--blue); border: none; }
     .btn-active { outline: 2px solid #38bdf8; background: #1e3a8a; }
-    .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+    .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
     .team-box { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
     .team-box.active { border-color: var(--accent-2); }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .hidden { display: none !important; }
+    .status-pill { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .pill-sold { background: rgba(22,163,74,.2); color: #4ade80; }
+    .pill-unsold { background: rgba(220,38,38,.2); color: #f87171; }
+    .pill-pending { background: rgba(245,158,11,.2); color: #fbbf24; }
+    .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #fbbf24; }
+    .sync-dot.live { background: #4ade80; }
+    .error-banner {
+      background: rgba(220,38,38,.18); border: 1px solid var(--danger); color: #fecaca;
+      padding: 12px 14px; border-radius: 12px; font-size: 13px;
+    }
+    .badge-lock { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: rgba(245,158,11,.16); color: #fbbf24; }
+    .badge-ok { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: rgba(22,163,74,.18); color: #4ade80; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>🏏 Cricket Player Auction</strong>
+      <div class="muted">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncStatus">Local Mode</span>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <button id="tabOwner" class="btn-active" onclick="switchPanel('owner')">👑 Owner Panel</button>
+      <button id="tabAdmin" onclick="requestAdminPanel()">🔒 Admin Panel</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="errorBanner" class="error-banner hidden"></div>
+
+    <!-- ADMIN PANEL -->
+    <div id="adminPanel" class="panel hidden">
+      <div class="grid-2">
+        <div class="card">
+          <div class="muted" style="margin-bottom: 8px;">বর্তমান লাইভ প্লেয়ার</div>
+          <div class="stage-header">
+            <img id="aPlayerPhoto" class="stage-photo" src="" alt="Player Photo" />
+            <div>
+              <h2 id="aPlayerName" style="margin-bottom: 4px;">---</h2>
+              <div class="muted" id="aPlayerMeta">Role: - | Base: 0</div>
+            </div>
+          </div>
+          <div class="stage-price" id="aCurrentBid">৳0</div>
+          <div class="muted">Highest Bidder: <strong id="aHighestBidder">নেই</strong></div>
+          <div class="row" style="margin-top: 14px;">
+            <select id="adminBidTeam"></select>
+            <button class="btn-amber" onclick="placeBid(500, 'admin')">+৳500</button>
+            <button class="btn-amber" onclick="placeBid(1000, 'admin')">+৳1,000</button>
+            <button class="btn-amber" onclick="placeBid(2500, 'admin')">+৳2,500</button>
+          </div>
+          <div class="row" style="margin-top: 12px;">
+            <button class="btn-green" onclick="markSold()">✔ Sold</button>
+            <button class="btn-red" onclick="markUnsold()">✖ Unsold</button>
+            <button onclick="undoLast()">↩ Undo</button>
+            <button class="btn-blue" onclick="nextPlayer()">Next Player →</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>নতুন প্লেয়ার যোগ করুন</h3>
+          <div class="row" style="margin-bottom: 8px;">
+            <input id="newName" placeholder="প্লেয়ারের নাম" style="flex:1" />
+            <select id="newRole">
+              <option>Batsman</option>
+              <option>Bowler</option>
+              <option>All-rounder</option>
+              <option>Wicketkeeper</option>
+            </select>
+            <input id="newBase" type="number" value="2000" style="width:100px" placeholder="Base" />
+          </div>
+          <div class="row" style="margin-bottom: 10px;">
+            <input id="newPhotoUrl" placeholder="ছবির লিংক (Image URL - Google Sheet-এর জন্য সেরা)" style="flex:1" />
+          </div>
+          <div class="row" style="margin-bottom: 12px;">
+            <label class="muted" style="font-size:12px;">অথবা ছবি আপলোড:</label>
+            <input id="newPhotoFile" type="file" accept="image/*" style="flex:1; padding:6px;" />
+            <button class="btn-green" onclick="addPlayer()">Add Player</button>
+          </div>
+
+          <hr style="border: 0; border-top: 1px solid var(--border); margin: 14px 0;" />
+
+          <h3>নতুন টিম, বাজেট ও PIN যোগ করুন</h3>
+          <div class="row" style="margin-bottom: 12px;">
+            <input id="newTeamName" placeholder="টিমের নাম" style="flex:1" />
+            <input id="newTeamPurse" type="number" value="50000" style="width:110px" placeholder="বাজেট" />
+            <input id="newTeamPin" type="text" maxlength="8" placeholder="PIN (যেমন 5555)" style="width:120px" />
+            <button class="btn-blue" onclick="addTeam()">Add Team</button>
+          </div>
+
+          <div class="row">
+            <button onclick="exportCSV()">Export CSV</button>
+            <button class="btn-red" onclick="resetDemo()">Reset All Data</button>
+            <button onclick="logoutAdmin()">Lock Admin</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>সব টিমের বাজেট ও PIN (Purse &amp; PIN)</h3>
+        <div class="teams" id="aTeamsGrid"></div>
+      </div>
+    </div>
+
+    <!-- OWNER PANEL -->
+    <div id="ownerPanel" class="panel">
+      <div class="card row" style="justify-content: space-between;">
+        <div class="row">
+          <strong>আপনার টিম সিলেক্ট করুন:</strong>
+          <select id="ownerTeamSelect" onchange="onOwnerTeamChange()"></select>
+          <span id="ownerAuthBadge" class="badge-lock">🔒 Locked</span>
+          <button id="btnUnlockOwner" class="btn-blue btn-sm" onclick="unlockOwnerTeam()">PIN দিয়ে Unlock</button>
+          <button id="btnLockOwner" class="btn-sm hidden" onclick="lockOwnerTeam()">Lock</button>
+        </div>
+        <div>
+          বাকি বাজেট: <strong id="ownerPurse" style="color: #4ade80; font-size: 18px;">৳0</strong>
+          &nbsp;|&nbsp; কেনা প্লেয়ার: <strong id="ownerBought">0</strong> জন
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="muted" style="margin-bottom: 8px;">লাইভ অকশন চলছে</div>
+          <div class="stage-header">
+            <img id="oPlayerPhoto" class="stage-photo" src="" alt="Player Photo" />
+            <div>
+              <h2 id="oPlayerName" style="margin-bottom: 4px;">---</h2>
+              <div class="muted" id="oPlayerMeta">Role: - | Base: 0</div>
+            </div>
+          </div>
+          <div class="stage-price" id="oCurrentBid">৳0</div>
+          <div class="muted">Highest Bidder: <strong id="oHighestBidder">নেই</strong></div>
+          <div class="row" style="margin-top: 14px;">
+            <button id="oBid500" class="btn-amber" onclick="placeBid(500, 'owner')">Bid +৳500</button>
+            <button id="oBid1000" class="btn-amber" onclick="placeBid(1000, 'owner')">Bid +৳1,000</button>
+            <button id="oBid2500" class="btn-amber" onclick="placeBid(2500, 'owner')">Bid +৳2,500</button>
+          </div>
+          <p class="muted" style="margin-top: 10px;">
+            • নিজের টিমের সঠিক PIN দিয়ে Unlock করলে বিড করতে পারবেন। Sold হলে বাজেট থেকে টাকা অটোমেটিক কমবে।
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>আমার টিমের কেনা প্লেয়ার (My Squad)</h3>
+          <table>
+            <thead><tr><th>নাম</th><th>রোল</th><th>দাম</th></tr></thead>
+            <tbody id="ownerSquadTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHARED PLAYER LIST -->
+    <div class="card">
+      <h3>সম্পূর্ণ প্লেয়ার লিস্ট</h3>
+      <table>
+        <thead>
+          <tr><th>নাম</th><th>রোল</th><th>Base</th><th>Status</th><th>Team</th><th>Sold Price</th></tr>
+        </thead>
+        <tbody id="playersTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const SHEET_WEBAPP_URL = "https://script.google.com/macros/s/AKfycby2pUDoZWVMhTr0ltq8j4pfg4vkOmSV9oiMyAj9fP9Z1LxCnt9IqzSUr8maiyLgUNaD/exec";
+    const ADMIN_PIN = "1234";
+    const STORAGE_KEY = "cricket_auction_sheet_v2";
+    const OWNER_AUTH_KEY = "auction_owner_unlocked_team";
+    const DEFAULT_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90" viewBox="0 0 90 90">' +
+      '<rect width="90" height="90" fill="#1e293b"/>' +
+      '<circle cx="45" cy="34" r="15" fill="#64748b"/>' +
+      '<path d="M18 78c3-16 15-24 27-24s24 8 27 24" fill="#64748b"/>' +
+      '</svg>'
+    );
+
+    function showError(msg) {
+      const el = document.getElementById
