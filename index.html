@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #0b1220; --card: #121c33; --accent: #16a34a; --accent-2: #f59e0b;
-      --danger: #dc2626; --blue: #2563eb; --purple: #7c3aed; --text: #f8fafc; --muted: #94a3b8; --border: #24324d;
+      --danger: #dc2626; --blue: #2563eb; --text: #f8fafc; --muted: #94a3b8; --border: #24324d;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
@@ -15,7 +15,7 @@
       display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
       padding: 14px 20px; background: #0f172a; border-bottom: 1px solid var(--border);
     }
-    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-tabs { display: flex; gap: 8px; }
     .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; display: grid; gap: 16px; }
     .panel { display: grid; gap: 16px; }
     .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
@@ -24,11 +24,11 @@
     h2, h3 { margin: 0 0 12px; }
     .stage-header { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
     .stage-photo {
-      width: 96px; height: 96px; border-radius: 12px; object-fit: cover;
+      width: 90px; height: 90px; border-radius: 12px; object-fit: cover;
       border: 2px solid var(--border); background: #1e293b; flex-shrink: 0;
     }
     .list-photo {
-      width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+      width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
       border: 1px solid var(--border); vertical-align: middle; margin-right: 8px;
     }
     .stage-price { font-size: 42px; font-weight: 800; color: var(--accent-2); margin: 8px 0; }
@@ -45,9 +45,8 @@
     .btn-amber { background: var(--accent-2); color: #0f172a; border: none; }
     .btn-red { background: var(--danger); border: none; }
     .btn-blue { background: var(--blue); border: none; }
-    .btn-purple { background: var(--purple); border: none; }
     .btn-active { outline: 2px solid #38bdf8; background: #1e3a8a; }
-    .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+    .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
     .team-box { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
     .team-box.active { border-color: var(--accent-2); }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -60,13 +59,8 @@
     .pill-pending { background: rgba(245,158,11,.2); color: #fbbf24; }
     .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #fbbf24; }
     .sync-dot.live { background: #4ade80; }
-    .error-banner {
-      background: rgba(220,38,38,.18); border: 1px solid var(--danger); color: #fecaca;
-      padding: 12px 14px; border-radius: 12px; font-size: 13px;
-    }
     .badge-lock { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: rgba(245,158,11,.16); color: #fbbf24; }
     .badge-ok { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: rgba(22,163,74,.18); color: #4ade80; }
-    .badge-owner { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: rgba(124,58,237,.25); color: #c4b5fd; }
   </style>
 </head>
 <body>
@@ -76,39 +70,19 @@
       <div class="muted">
         <span class="sync-dot" id="syncDot"></span>
         <span id="syncStatus">Local Mode</span>
-        &nbsp;|&nbsp; <span id="roleBanner" class="badge-lock">Viewer</span>
       </div>
     </div>
     <div class="nav-tabs">
       <button id="tabOwner" class="btn-active" onclick="switchPanel('owner')">👑 Owner Panel</button>
       <button id="tabAdmin" onclick="requestAdminPanel()">🔒 Admin Panel</button>
-      <button id="tabMaster" class="btn-purple" onclick="requestMasterOwner()">⚡ App Owner (100%)</button>
     </div>
   </header>
 
   <div class="container">
-    <div id="errorBanner" class="error-banner hidden"></div>
-
-    <!-- HIDDEN FILE INPUT FOR ROW PHOTO UPLOAD -->
     <input id="rowPhotoInput" type="file" accept="image/*" class="hidden" onchange="onRowPhotoSelected(event)" />
 
-    <!-- ADMIN / MASTER PANEL -->
+    <!-- ADMIN PANEL -->
     <div id="adminPanel" class="panel hidden">
-      <div class="card row" style="justify-content: space-between;">
-        <div class="row">
-          <span id="panelAccessBadge" class="badge-owner">Control Panel</span>
-          <label class="muted">Access Mode:</label>
-          <select id="accessModeSelect" onchange="changeAccessMode(this.value)">
-            <option value="strict_owner">Owner Only (100% App Owner)</option>
-            <option value="owner_and_admin">Owner + Admin</option>
-          </select>
-        </div>
-        <div class="row">
-          <button class="btn-sm btn-amber" onclick="changeMasterPin()">App Owner PIN বদলান</button>
-          <button class="btn-sm" onclick="logoutStaff()">Lock Panel</button>
-        </div>
-      </div>
-
       <div class="grid-2">
         <div class="card">
           <div class="muted" style="margin-bottom: 8px;">বর্তমান লাইভ প্লেয়ার</div>
@@ -117,31 +91,27 @@
             <div>
               <h2 id="aPlayerName" style="margin-bottom: 4px;">---</h2>
               <div class="muted" id="aPlayerMeta">Role: - | Base: 0</div>
-              <div class="row" style="margin-top: 6px;">
-                <button class="btn-sm btn-blue" onclick="triggerRowPhotoUpload(state.currentIndex)">ছবি আপলোড</button>
-                <button class="btn-sm" onclick="editCurrentPlayerPhotoUrl()">URL দিন</button>
-              </div>
+              <button class="btn-sm btn-blue" style="margin-top:6px;" onclick="triggerRowPhotoUpload(state.currentIndex)">ছবি আপলোড</button>
             </div>
           </div>
           <div class="stage-price" id="aCurrentBid">৳0</div>
           <div class="muted">Highest Bidder: <strong id="aHighestBidder">নেই</strong></div>
-
           <div class="row" style="margin-top: 14px;">
             <select id="adminBidTeam"></select>
-            <button class="btn-amber" onclick="placeBid(10, 'admin')">1. +৳10</button>
-            <button class="btn-amber" onclick="placeBid(20, 'admin')">2. +৳20</button>
-            <button class="btn-amber" onclick="placeBid(50, 'admin')">3. +৳50</button>
+            <button class="btn-amber" onclick="placeBid(10, 'admin')">+৳10 (Alt+1)</button>
+            <button class="btn-amber" onclick="placeBid(20, 'admin')">+৳20 (Alt+2)</button>
+            <button class="btn-amber" onclick="placeBid(50, 'admin')">+৳50 (Alt+3)</button>
           </div>
           <div class="row" style="margin-top: 12px;">
-            <button id="btnSold" class="btn-green" onclick="markSold()">✔ Sold</button>
-            <button id="btnUnsold" class="btn-red" onclick="markUnsold()">✖ Unsold</button>
-            <button id="btnUndo" onclick="undoLast()">↩ Undo</button>
-            <button id="btnNext" class="btn-blue" onclick="nextPlayer()">Next Player →</button>
+            <button class="btn-green" onclick="markSold()">✔ Sold (Alt+S)</button>
+            <button class="btn-red" onclick="markUnsold()">✖ Unsold</button>
+            <button onclick="undoLast()">↩ Undo</button>
+            <button class="btn-blue" onclick="nextPlayer()">Next Player →</button>
           </div>
         </div>
 
         <div class="card">
-          <h3>নতুন প্লেয়ার ও ছবি যোগ করুন</h3>
+          <h3>নতুন প্লেয়ার যোগ করুন</h3>
           <div class="row" style="margin-bottom: 8px;">
             <input id="newName" placeholder="প্লেয়ারের নাম" style="flex:1" />
             <select id="newRole">
@@ -150,763 +120,30 @@
               <option>All-rounder</option>
               <option>Wicketkeeper</option>
             </select>
-            <input id="newBase" type="number" value="2000" style="width:100px" placeholder="Base" />
-          </div>
-          <div class="row" style="margin-bottom: 10px;">
-            <input id="newPhotoUrl" placeholder="ছবির লিংক (Image URL - ঐচ্ছিক)" style="flex:1" />
+            <input id="newBase" type="number" value="2000" style="width:100px" />
           </div>
           <div class="row" style="margin-bottom: 12px;">
-            <label class="muted" style="font-size:12px;">ছবি আপলোড:</label>
-            <input id="newPhotoFile" type="file" accept="image/*" style="flex:1; padding:6px;" />
-            <button id="btnAddPlayer" class="btn-green" onclick="addPlayer()">Add Player</button>
+            <input id="newPhotoUrl" placeholder="ছবির লিংক (ঐচ্ছিক)" style="flex:1" />
+            <input id="newPhotoFile" type="file" accept="image/*" style="width:190px; padding:6px;" />
+            <button class="btn-green" onclick="addPlayer()">Add</button>
           </div>
 
-          <hr style="border: 0; border-top: 1px solid var(--border); margin: 14px 0;" />
-
-          <h3>নতুন টিম, বাজেট ও PIN যোগ করুন</h3>
+          <h3>নতুন টিম ও PIN যোগ করুন</h3>
           <div class="row" style="margin-bottom: 12px;">
             <input id="newTeamName" placeholder="টিমের নাম" style="flex:1" />
-            <input id="newTeamPurse" type="number" value="50000" style="width:110px" placeholder="বাজেট" />
-            <input id="newTeamPin" type="text" maxlength="8" placeholder="PIN (যেমন 5555)" style="width:120px" />
-            <button id="btnAddTeam" class="btn-blue" onclick="addTeam()">Add Team</button>
+            <input id="newTeamPurse" type="number" value="50000" style="width:100px" placeholder="বাজেট" />
+            <input id="newTeamPin" placeholder="PIN" style="width:85px" />
+            <button class="btn-blue" onclick="addTeam()">Add Team</button>
           </div>
 
           <div class="row">
             <button onclick="exportCSV()">Export CSV</button>
-            <button id="btnReset" class="btn-red" onclick="resetDemo()">Reset All Data</button>
-            <button onclick="logoutStaff()">Lock Panel</button>
+            <button class="btn-red" onclick="resetDemo()">Reset All Data</button>
+            <button onclick="logoutAdmin()">Lock Admin</button>
           </div>
         </div>
       </div>
 
       <div class="card">
-        <h3>সব টিমের বাজেট ও PIN (Purse &amp; PIN)</h3>
-        <div class="teams" id="aTeamsGrid"></div>
-      </div>
-    </div>
-
-    <!-- OWNER PANEL -->
-    <div id="ownerPanel" class="panel">
-      <div class="card row" style="justify-content: space-between;">
-        <div class="row">
-          <strong>আপনার টিম সিলেক্ট করুন:</strong>
-          <select id="ownerTeamSelect" onchange="onOwnerTeamChange()"></select>
-          <span id="ownerAuthBadge" class="badge-lock">🔒 Locked</span>
-          <button id="btnUnlockOwner" class="btn-blue btn-sm" onclick="unlockOwnerTeam()">PIN দিয়ে Unlock</button>
-          <button id="btnLockOwner" class="btn-sm hidden" onclick="lockOwnerTeam()">Lock</button>
-        </div>
-        <div>
-          বাকি বাজেট: <strong id="ownerPurse" style="color: #4ade80; font-size: 18px;">৳0</strong>
-          &nbsp;|&nbsp; কেনা প্লেয়ার: <strong id="ownerBought">0</strong> জন
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="muted" style="margin-bottom: 8px;">লাইভ অকশন চলছে</div>
-          <div class="stage-header">
-            <img id="oPlayerPhoto" class="stage-photo" src="" alt="Player Photo" />
-            <div>
-              <h2 id="oPlayerName" style="margin-bottom: 4px;">---</h2>
-              <div class="muted" id="oPlayerMeta">Role: - | Base: 0</div>
-            </div>
-          </div>
-          <div class="stage-price" id="oCurrentBid">৳0</div>
-          <div class="muted">Highest Bidder: <strong id="oHighestBidder">নেই</strong></div>
-          <div class="row" style="margin-top: 14px;">
-            <button id="oBid10" class="btn-amber" onclick="placeBid(10, 'owner')">1. Bid +৳10</button>
-            <button id="oBid20" class="btn-amber" onclick="placeBid(20, 'owner')">2. Bid +৳20</button>
-            <button id="oBid50" class="btn-amber" onclick="placeBid(50, 'owner')">3. Bid +৳50</button>
-          </div>
-          <p id="ownerRuleNote" class="muted" style="margin-top: 10px;">
-            • নিজের টিমের সঠিক PIN দিয়ে Unlock করলে বিড করতে পারবেন। App Owner থেকে Sold দিলে বাজেট থেকে টাকা অটোমেটিক কমবে।
-          </p>
-        </div>
-
-        <div class="card">
-          <h3>আমার টিমের কেনা প্লেয়ার (My Squad)</h3>
-          <table>
-            <thead><tr><th>নাম</th><th>রোল</th><th>দাম</th></tr></thead>
-            <tbody id="ownerSquadTable"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- SHARED PLAYER LIST -->
-    <div class="card">
-      <h3>সম্পূর্ণ প্লেয়ার লিস্ট</h3>
-      <table>
-        <thead>
-          <tr><th>নাম</th><th>রোল</th><th>Base</th><th>Status</th><th>Team</th><th>Sold Price</th><th>ছবি</th></tr>
-        </thead>
-        <tbody id="playersTable"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <script>
-    const SHEET_WEBAPP_URL = "https://script.google.com/macros/s/AKfycby2pUDoZWVMhTr0ltq8j4pfg4vkOmSV9oiMyAj9fP9Z1LxCnt9IqzSUr8maiyLgUNaD/exec";
-    const ADMIN_PIN = "1234";
-    const DEFAULT_MASTER_PIN = "9999";
-    const STORAGE_KEY = "cricket_auction_sheet_v2";
-    const OWNER_AUTH_KEY = "auction_owner_unlocked_team";
-    const DEFAULT_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' +
-      '<rect width="96" height="96" fill="#1e293b"/>' +
-      '<circle cx="48" cy="36" r="16" fill="#64748b"/>' +
-      '<path d="M18 82c4-17 16-25 30-25s26 8 30 25" fill="#64748b"/>' +
-      '</svg>'
-    );
-
-    function showError(msg) {
-      const el = document.getElementById("errorBanner");
-      if (!el) return;
-      el.textContent = "Error: " + msg;
-      el.classList.remove("hidden");
-    }
-
-    window.addEventListener("error", (e) => {
-      showError(e.message || "Unexpected script error");
-    });
-
-    const defaultState = {
-      updatedAt: 0,
-      masterPin: DEFAULT_MASTER_PIN,
-      accessMode: "strict_owner", // "strict_owner" | "owner_and_admin"
-      currentIndex: 0,
-      currentBid: 3000,
-      highestBidder: null,
-      history: [],
-      teams: [
-        { id: "t1", name: "Team AI", purse: 50000, bought: 0, pin: "1111" },
-        { id: "t2", name: "Unique Riders", purse: 50000, bought: 0, pin: "2222" },
-        { id: "t3", name: "Jankhali Warriors", purse: 50000, bought: 0, pin: "3333" },
-        { id: "t4", name: "শাঁখারীকাঠী সুপার স্টার", purse: 50000, bought: 0, pin: "4444" }
-      ],
-      players: [
-        { name: "Rafiul Islam", role: "All-rounder", base: 3000, photo: "", status: "Pending", team: "", teamId: "", price: 0 },
-        { name: "Tanvir Hasan", role: "Batsman", base: 2500, photo: "", status: "Pending", team: "", teamId: "", price: 0 },
-        { name: "Nayeem Sheikh", role: "Bowler", base: 2000, photo: "", status: "Pending", team: "", teamId: "", price: 0 }
-      ]
-    };
-
-    function cloneDefaultState() {
-      return JSON.parse(JSON.stringify(defaultState));
-    }
-
-    function safeParse(str, fallback) {
-      try { return JSON.parse(str); } catch (_) { return fallback; }
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function sanitizePhotoUrl(url) {
-      const s = String(url || "").trim();
-      if (!s) return DEFAULT_PHOTO;
-      if (/^(https?:\/\/|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(s)) return s;
-      return DEFAULT_PHOTO;
-    }
-
-    function compressImageFile(file, maxSize = 240, quality = 0.72) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", quality));
-          };
-          img.onerror = () => reject(new Error("ছবি লোড করা যায়নি"));
-          img.src = ev.target.result;
-        };
-        reader.onerror = () => reject(new Error("ফাইল পড়া যায়নি"));
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function normalizeState(raw) {
-      const base = cloneDefaultState();
-      if (!raw || typeof raw !== "object") return base;
-
-      const teams = (Array.isArray(raw.teams) && raw.teams.length ? raw.teams : base.teams).map((t, i) => ({
-        id: String(t.id || `t${i + 1}`),
-        name: String(t.name || `Team ${i + 1}`),
-        purse: Number.isFinite(Number(t.purse)) ? Number(t.purse) : 50000,
-        bought: Number.isFinite(Number(t.bought)) ? Number(t.bought) : 0,
-        pin: String(t.pin ?? base.teams[i]?.pin ?? (1000 + (i + 1) * 1111)).trim()
-      }));
-
-      const players = (Array.isArray(raw.players) && raw.players.length ? raw.players : base.players).map((p) => ({
-        name: String(p.name || "Player"),
-        role: String(p.role || "All-rounder"),
-        base: Number.isFinite(Number(p.base)) ? Number(p.base) : 1000,
-        photo: String(p.photo || ""),
-        status: ["Pending", "Sold", "Unsold"].includes(p.status) ? p.status : "Pending",
-        team: String(p.team || ""),
-        teamId: String(p.teamId || ""),
-        price: Number.isFinite(Number(p.price)) ? Number(p.price) : 0
-      }));
-
-      const maxIdx = Math.max(0, players.length - 1);
-      const currentIndex = Math.min(Math.max(0, Number(raw.currentIndex) || 0), maxIdx);
-      const activePlayer = players[currentIndex];
-      const currentBid = Number.isFinite(Number(raw.currentBid))
-        ? Number(raw.currentBid)
-        : (activePlayer ? activePlayer.base : 0);
-
-      const highestBidder = teams.some(t => t.id === raw.highestBidder) ? raw.highestBidder : null;
-      const accessMode = raw.accessMode === "owner_and_admin" ? "owner_and_admin" : "strict_owner";
-
-      return {
-        updatedAt: Number(raw.updatedAt) || 0,
-        masterPin: String(raw.masterPin || DEFAULT_MASTER_PIN).trim(),
-        accessMode,
-        currentIndex,
-        currentBid,
-        highestBidder,
-        teams,
-        players,
-        history: Array.isArray(raw.history) ? raw.history.slice(-20) : []
-      };
-    }
-
-    let state = normalizeState(safeParse(localStorage.getItem(STORAGE_KEY), null));
-    // staffRole: "none" | "admin" | "master"
-    let staffRole = sessionStorage.getItem("auction_staff_role") || "none";
-    let unlockedOwnerTeamId = sessionStorage.getItem(OWNER_AUTH_KEY) || "";
-    let pendingUploadPlayerIndex = null;
-
-    function isMasterOwner() {
-      return staffRole === "master";
-    }
-
-    function canManageAuction() {
-      if (staffRole === "master") return true;
-      if (staffRole === "admin" && state.accessMode === "owner_and_admin") return true;
-      return false;
-    }
-
-    function isOwnerTeamUnlocked(teamId) {
-      const team = state.teams.find(t => t.id === teamId);
-      if (!team) return false;
-      if (!team.pin) return true;
-      return unlockedOwnerTeamId === team.id;
-    }
-
-    function unlockOwnerTeam() {
-      const teamId = document.getElementById("ownerTeamSelect").value;
-      const team = state.teams.find(t => t.id === teamId);
-      if (!team) return;
-      if (!team.pin) {
-        unlockedOwnerTeamId = team.id;
-        sessionStorage.setItem(OWNER_AUTH_KEY, team.id);
-        render();
-        return;
-      }
-      const entered = prompt(`${team.name}-এর PIN দিন:`);
-      if (entered === null) return;
-      if (entered.trim() === String(team.pin).trim()) {
-        unlockedOwnerTeamId = team.id;
-        sessionStorage.setItem(OWNER_AUTH_KEY, team.id);
-        render();
-      } else {
-        alert("ভুল টিম PIN!");
-      }
-    }
-
-    function lockOwnerTeam() {
-      unlockedOwnerTeamId = "";
-      sessionStorage.removeItem(OWNER_AUTH_KEY);
-      render();
-    }
-
-    function onOwnerTeamChange() {
-      const selectedId = document.getElementById("ownerTeamSelect").value;
-      if (unlockedOwnerTeamId && unlockedOwnerTeamId !== selectedId) {
-        unlockedOwnerTeamId = "";
-        sessionStorage.removeItem(OWNER_AUTH_KEY);
-      }
-      render();
-    }
-
-    function attachImageFallbacks() {
-      document.querySelectorAll("img").forEach((img) => {
-        img.onerror = () => {
-          if (img.src !== DEFAULT_PHOTO) img.src = DEFAULT_PHOTO;
-        };
-      });
-    }
-
-    function setSyncUI(live, text) {
-      document.getElementById("syncDot").classList.toggle("live", live);
-      document.getElementById("syncStatus").textContent = text;
-    }
-
-    async function pullFromSheet() {
-      if (!SHEET_WEBAPP_URL) return;
-      try {
-        const res = await fetch(SHEET_WEBAPP_URL + "?t=" + Date.now(), { cache: "no-store" });
-        const text = await res.text();
-        const data = safeParse(text, null);
-        setSyncUI(true, "Google Sheet Live (3s)");
-        if (data && data.ok && data.state && (Number(data.state.updatedAt) || 0) > (Number(state.updatedAt) || 0)) {
-          const incoming = normalizeState(data.state);
-          incoming.masterPin = incoming.masterPin || state.masterPin;
-          incoming.teams = incoming.teams.map((t) => {
-            const localMatch = state.teams.find(lt => lt.id === t.id || lt.name === t.name);
-            return { ...t, pin: t.pin || (localMatch ? localMatch.pin : "") };
-          });
-          incoming.players = incoming.players.map((p, idx) => {
-            const localMatch = state.players[idx] || state.players.find(lp => lp.name === p.name);
-            return { ...p, photo: p.photo || (localMatch ? localMatch.photo : "") };
-          });
-          state = incoming;
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-          render();
-        }
-      } catch (e) {
-        setSyncUI(false, "Sheet Sync Error");
-      }
-    }
-
-    async function pushToSheet(action = "bid") {
-      if (!SHEET_WEBAPP_URL) return;
-      try {
-        await fetch(SHEET_WEBAPP_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action, pin: ADMIN_PIN, state })
-        });
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    function save(action = "bid") {
-      state.updatedAt = Date.now();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (_) {
-        showError("LocalStorage ফুল হয়ে গেছে। কিছু ছবি ছোট করুন বা URL দিন।");
-      }
-      render();
-      pushToSheet(action);
-    }
-
-    function requestMasterOwner() {
-      if (staffRole === "master") return switchPanel("admin");
-      const pin = prompt("App Owner PIN দিন (ডিফল্ট: 9999):");
-      if (pin === null) return;
-      if (pin.trim() === String(state.masterPin || DEFAULT_MASTER_PIN).trim()) {
-        staffRole = "master";
-        sessionStorage.setItem("auction_staff_role", "master");
-        switchPanel("admin");
-      } else {
-        alert("ভুল App Owner PIN!");
-      }
-    }
-
-    function requestAdminPanel() {
-      if (staffRole === "master" || staffRole === "admin") return switchPanel("admin");
-      const pin = prompt("Admin PIN দিন (ডিফল্ট: 1234):");
-      if (pin === null) return;
-      if (pin.trim() === ADMIN_PIN) {
-        staffRole = "admin";
-        sessionStorage.setItem("auction_staff_role", "admin");
-        switchPanel("admin");
-      } else {
-        alert("ভুল PIN!");
-      }
-    }
-
-    function logoutStaff() {
-      staffRole = "none";
-      sessionStorage.removeItem("auction_staff_role");
-      switchPanel("owner");
-    }
-
-    function switchPanel(panel) {
-      if (panel === "admin" && staffRole === "none") return;
-      document.getElementById("adminPanel").classList.toggle("hidden", panel !== "admin");
-      document.getElementById("ownerPanel").classList.toggle("hidden", panel !== "owner");
-      document.getElementById("tabAdmin").classList.toggle("btn-active", panel === "admin");
-      document.getElementById("tabOwner").classList.toggle("btn-active", panel === "owner");
-      render();
-    }
-
-    function changeAccessMode(mode) {
-      if (!isMasterOwner()) return alert("শুধু App Owner Access Mode বদলাতে পারবেন!");
-      snapshot();
-      state.accessMode = mode === "owner_and_admin" ? "owner_and_admin" : "strict_owner";
-      save("save");
-    }
-
-    function changeMasterPin() {
-      if (!isMasterOwner()) return alert("শুধু App Owner PIN বদলাতে পারবেন!");
-      const next = prompt("নতুন App Owner PIN লিখুন:", state.masterPin);
-      if (next === null) return;
-      const trimmed = next.trim();
-      if (!trimmed) return alert("PIN খালি রাখা যাবে না!");
-      snapshot();
-      state.masterPin = trimmed;
-      save("save");
-    }
-
-    function snapshot() {
-      state.history.push(JSON.stringify({
-        currentIndex: state.currentIndex,
-        currentBid: state.currentBid,
-        highestBidder: state.highestBidder,
-        teams: state.teams,
-        players: state.players
-      }));
-      if (state.history.length > 20) state.history.shift();
-    }
-
-    function undoLast() {
-      if (!canManageAuction()) return alert("শুধু অনুমোদিত Owner/Admin Undo করতে পারবেন!");
-      const prev = state.history.pop();
-      if (!prev) return;
-      const parsed = safeParse(prev, null);
-      if (!parsed) return;
-      Object.assign(state, parsed);
-      save("save");
-    }
-
-    function placeBid(inc, source) {
-      const p = state.players[state.currentIndex];
-      const teamId = source === "owner"
-        ? document.getElementById("ownerTeamSelect").value
-        : document.getElementById("adminBidTeam").value;
-
-      if (source === "owner" && !isOwnerTeamUnlocked(teamId)) {
-        return alert("আগে আপনার টিমের PIN দিয়ে Unlock করুন!");
-      }
-      if (source === "admin" && !canManageAuction()) {
-        return alert("Admin বিড করার অনুমতি নেই। App Owner Access Mode চেক করুন।");
-      }
-
-      const team = state.teams.find(t => t.id === teamId);
-      if (!p || !team || p.status !== "Pending") return;
-
-      const baseAmount = state.highestBidder ? state.currentBid : p.base;
-      const nextAmount = baseAmount + inc;
-      if (team.purse < nextAmount) return alert(`${team.name}-এর বাজেট কম!`);
-
-      snapshot();
-      state.currentBid = nextAmount;
-      state.highestBidder = team.id;
-      save("bid");
-    }
-
-    function markSold() {
-      if (!canManageAuction()) return alert("শুধু App Owner (বা অনুমোদিত Admin) Sold করতে পারবেন!");
-      const p = state.players[state.currentIndex];
-      if (!p || !state.highestBidder || p.status !== "Pending") return alert("আগে একজন Highest Bidder সিলেক্ট/বিড করুন!");
-      const team = state.teams.find(t => t.id === state.highestBidder);
-      if (!team) return;
-      snapshot();
-      p.status = "Sold";
-      p.team = team.name;
-      p.teamId = team.id;
-      p.price = state.currentBid;
-      team.purse = Math.max(0, team.purse - state.currentBid);
-      team.bought += 1;
-      nextPlayer(true);
-    }
-
-    function markUnsold() {
-      if (!canManageAuction()) return alert("শুধু App Owner (বা অনুমোদিত Admin) Unsold করতে পারবেন!");
-      const p = state.players[state.currentIndex];
-      if (!p || p.status !== "Pending") return;
-      snapshot();
-      p.status = "Unsold";
-      nextPlayer(true);
-    }
-
-    function nextPlayer(skipSnap = false) {
-      if (!canManageAuction()) return alert("শুধু App Owner (বা অনুমোদিত Admin) Next Player করতে পারবেন!");
-      if (!skipSnap) snapshot();
-      const nextIdx = state.players.findIndex((p, i) => i > state.currentIndex && p.status === "Pending");
-      const fallbackIdx = state.players.findIndex(p => p.status === "Pending");
-      state.currentIndex = nextIdx !== -1 ? nextIdx : (fallbackIdx !== -1 ? fallbackIdx : 0);
-      const p = state.players[state.currentIndex];
-      state.currentBid = p ? p.base : 0;
-      state.highestBidder = null;
-      save("save");
-    }
-
-    function triggerRowPhotoUpload(index) {
-      if (!canManageAuction()) return alert("ছবি আপলোড করার অনুমতি নেই!");
-      pendingUploadPlayerIndex = index;
-      const input = document.getElementById("rowPhotoInput");
-      input.value = "";
-      input.click();
-    }
-
-    async function onRowPhotoSelected(event) {
-      const file = event.target.files && event.target.files[0];
-      const idx = pendingUploadPlayerIndex;
-      pendingUploadPlayerIndex = null;
-      if (!file || idx === null || !state.players[idx]) return;
-      try {
-        const dataUrl = await compressImageFile(file);
-        snapshot();
-        state.players[idx].photo = dataUrl;
-        save("save");
-      } catch (e) {
-        alert(e.message || "ছবি আপলোড ব্যর্থ হয়েছে");
-      }
-    }
-
-    function editCurrentPlayerPhotoUrl() {
-      if (!canManageAuction()) return alert("ছবি বদলানোর অনুমতি নেই!");
-      const pl = state.players[state.currentIndex];
-      if (!pl) return;
-      const url = prompt(`${pl.name}-এর ছবির লিংক (Image URL) দিন:`, pl.photo || "");
-      if (url === null) return;
-      snapshot();
-      pl.photo = url.trim();
-      save("save");
-    }
-
-    function addTeam() {
-      if (!canManageAuction()) return alert("টিম যোগ করার অনুমতি নেই!");
-      const name = document.getElementById("newTeamName").value.trim();
-      const purse = Number(document.getElementById("newTeamPurse").value);
-      const pin = document.getElementById("newTeamPin").value.trim() || String(Math.floor(1000 + Math.random() * 9000));
-      if (!name || !Number.isFinite(purse) || purse <= 0) {
-        return alert("সঠিক টিমের নাম এবং বাজেট দিন!");
-      }
-      snapshot();
-      state.teams.push({ id: "t" + Date.now(), name, purse, bought: 0, pin });
-      document.getElementById("newTeamName").value = "";
-      document.getElementById("newTeamPin").value = "";
-      save("save");
-    }
-
-    function editTeamPurse(teamId) {
-      if (!canManageAuction()) return alert("বাজেট এডিট করার অনুমতি নেই!");
-      const team = state.teams.find(t => t.id === teamId);
-      if (!team) return;
-      const input = prompt(`${team.name}-এর নতুন বাজেট (৳) লিখুন:`, team.purse);
-      if (input === null) return;
-      const newPurse = Number(input);
-      if (!Number.isFinite(newPurse) || newPurse < 0) return alert("সঠিক সংখ্যা দিন!");
-      snapshot();
-      team.purse = newPurse;
-      save("save");
-    }
-
-    function editTeamPin(teamId) {
-      if (!canManageAuction()) return alert("PIN বদলানোর অনুমতি নেই!");
-      const team = state.teams.find(t => t.id === teamId);
-      if (!team) return;
-      const input = prompt(`${team.name}-এর নতুন PIN লিখুন:`, team.pin || "");
-      if (input === null) return;
-      const nextPin = input.trim();
-      if (!nextPin) return alert("PIN খালি রাখা যাবে না!");
-      snapshot();
-      team.pin = nextPin;
-      if (unlockedOwnerTeamId === team.id) {
-        unlockedOwnerTeamId = "";
-        sessionStorage.removeItem(OWNER_AUTH_KEY);
-      }
-      save("save");
-    }
-
-    function deleteTeam(teamId) {
-      if (!canManageAuction()) return alert("টিম ডিলিট করার অনুমতি নেই!");
-      if (state.teams.length <= 1) return alert("অন্তত একটি টিম থাকতে হবে!");
-      const team = state.teams.find(t => t.id === teamId);
-      if (!team || !confirm(`${team.name} টিমটি ডিলিট করতে চান?`)) return;
-      snapshot();
-      state.teams = state.teams.filter(t => t.id !== teamId);
-      if (state.highestBidder === teamId) state.highestBidder = null;
-      if (unlockedOwnerTeamId === teamId) {
-        unlockedOwnerTeamId = "";
-        sessionStorage.removeItem(OWNER_AUTH_KEY);
-      }
-      save("save");
-    }
-
-    async function addPlayer() {
-      if (!canManageAuction()) return alert("প্লেয়ার যোগ করার অনুমতি নেই!");
-      const name = document.getElementById("newName").value.trim();
-      const role = document.getElementById("newRole").value;
-      const base = Number(document.getElementById("newBase").value) || 1000;
-      const photoUrl = document.getElementById("newPhotoUrl").value.trim();
-      const fileInput = document.getElementById("newPhotoFile");
-      const file = fileInput.files && fileInput.files[0];
-
-      if (!name) return alert("প্লেয়ারের নাম দিন!");
-
-      let photo = photoUrl;
-      if (!photo && file) {
-        try {
-          photo = await compressImageFile(file);
-        } catch (e) {
-          return alert(e.message || "ছবি প্রসেস করা যায়নি");
-        }
-      }
-
-      snapshot();
-      state.players.push({ name, role, base, photo: photo || "", status: "Pending", team: "", teamId: "", price: 0 });
-      document.getElementById("newName").value = "";
-      document.getElementById("newPhotoUrl").value = "";
-      fileInput.value = "";
-      save("save");
-    }
-
-    function exportCSV() {
-      const rows = [["Name","Role","Base","Status","Team","Price"]];
-      state.players.forEach(p => rows.push([p.name, p.role, p.base, p.status, p.team, p.price]));
-      const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-      a.download = "auction-results.csv";
-      a.click();
-    }
-
-    function resetDemo() {
-      if (!isMasterOwner()) return alert("শুধু App Owner সব ডেটা রিসেট করতে পারবেন!");
-      if (!confirm("সব ডেটা রিসেট করবেন?")) return;
-      const keepPin = state.masterPin;
-      state = cloneDefaultState();
-      state.masterPin = keepPin;
-      unlockedOwnerTeamId = "";
-      sessionStorage.removeItem(OWNER_AUTH_KEY);
-      save("reset");
-    }
-
-    function render() {
-      state = normalizeState(state);
-      const p = state.players[state.currentIndex] || { name: "সব প্লেয়ার শেষ", role: "-", base: 0, photo: "", status: "Done" };
-      const bidder = state.teams.find(t => t.id === state.highestBidder);
-      const photoSrc = sanitizePhotoUrl(p.photo);
-      const canManage = canManageAuction();
-
-      // Role banner & access controls
-      const roleBanner = document.getElementById("roleBanner");
-      if (staffRole === "master") {
-        roleBanner.textContent = "⚡ App Owner (100%)";
-        roleBanner.className = "badge-owner";
-      } else if (staffRole === "admin") {
-        roleBanner.textContent = canManage ? "🔓 Admin (Active)" : "🔒 Admin (View Only)";
-        roleBanner.className = canManage ? "badge-ok" : "badge-lock";
-      } else {
-        roleBanner.textContent = "Owner/Viewer";
-        roleBanner.className = "badge-lock";
-      }
-
-      const modeSel = document.getElementById("accessModeSelect");
-      modeSel.value = state.accessMode;
-      modeSel.disabled = !isMasterOwner();
-
-      document.getElementById("panelAccessBadge").textContent =
-        staffRole === "master" ? "⚡ 100% App Owner Access" : (canManage ? "🔓 Admin Control Enabled" : "🔒 Read-Only (Owner Only Mode)");
-
-      ["btnSold", "btnUnsold", "btnUndo", "btnNext", "btnAddPlayer", "btnAddTeam", "btnReset"].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.disabled = id === "btnReset" ? !isMasterOwner() : !canManage;
-      });
-
-      document.getElementById("aPlayerName").textContent = p.name;
-      document.getElementById("aPlayerMeta").textContent = `Role: ${p.role} | Base: ৳${p.base} | Status: ${p.status}`;
-      document.getElementById("aPlayerPhoto").src = photoSrc;
-      document.getElementById("aCurrentBid").textContent = `৳${state.currentBid}`;
-      document.getElementById("aHighestBidder").textContent = bidder ? bidder.name : "নেই";
-
-      document.getElementById("oPlayerName").textContent = p.name;
-      document.getElementById("oPlayerMeta").textContent = `Role: ${p.role} | Base: ৳${p.base} | Status: ${p.status}`;
-      document.getElementById("oPlayerPhoto").src = photoSrc;
-      document.getElementById("oCurrentBid").textContent = `৳${state.currentBid}`;
-      document.getElementById("oHighestBidder").textContent = bidder ? bidder.name : "নেই";
-
-      const aSel = document.getElementById("adminBidTeam");
-      const oSel = document.getElementById("ownerTeamSelect");
-      const aVal = aSel.value;
-      const oVal = oSel.value || state.teams[0].id;
-      aSel.innerHTML = state.teams.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (৳${t.purse})</option>`).join("");
-      oSel.innerHTML = state.teams.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join("");
-      aSel.value = state.teams.some(t => t.id === aVal) ? aVal : state.teams[0].id;
-      oSel.value = state.teams.some(t => t.id === oVal) ? oVal : state.teams[0].id;
-
-      const myTeam = state.teams.find(t => t.id === oSel.value) || state.teams[0];
-      const ownerOk = isOwnerTeamUnlocked(myTeam.id);
-
-      const badge = document.getElementById("ownerAuthBadge");
-      badge.textContent = ownerOk ? "🔓 Unlocked" : "🔒 Locked";
-      badge.className = ownerOk ? "badge-ok" : "badge-lock";
-      document.getElementById("btnUnlockOwner").classList.toggle("hidden", ownerOk);
-      document.getElementById("btnLockOwner").classList.toggle("hidden", !ownerOk);
-
-      ["oBid10", "oBid20", "oBid50"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.disabled = !ownerOk;
-      });
-
-      document.getElementById("ownerPurse").textContent = `৳${myTeam.purse}`;
-      document.getElementById("ownerBought").textContent = myTeam.bought;
-      const myPlayers = state.players.filter(pl => pl.status === "Sold" && (pl.teamId === myTeam.id || (!pl.teamId && pl.team === myTeam.name)));
-      document.getElementById("ownerSquadTable").innerHTML = myPlayers.length
-        ? myPlayers.map(pl => `<tr><td>${escapeHtml(pl.name)}</td><td>${escapeHtml(pl.role)}</td><td>৳${pl.price}</td></tr>`).join("")
-        : `<tr><td colspan="3" class="muted">এখনো কোনো প্লেয়ার কেনা হয়নি</td></tr>`;
-
-      document.getElementById("aTeamsGrid").innerHTML = state.teams.map(t => `
-        <div class="team-box ${t.id === state.highestBidder ? "active" : ""}">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <strong>${escapeHtml(t.name)}</strong>
-            <div style="display:flex; gap:4px;">
-              <button class="btn-sm btn-blue" ${canManage ? "" : "disabled"} onclick="editTeamPurse('${escapeHtml(t.id)}')">Edit</button>
-              <button class="btn-sm btn-amber" ${canManage ? "" : "disabled"} onclick="editTeamPin('${escapeHtml(t.id)}')">PIN</button>
-              <button class="btn-sm btn-red" ${canManage ? "" : "disabled"} onclick="deleteTeam('${escapeHtml(t.id)}')">×</button>
-            </div>
-          </div>
-          <div class="muted" style="margin-top:6px;">বাকি বাজেট: ৳${t.purse}</div>
-          <div class="muted">প্লেয়ার: ${t.bought} জন | PIN: <strong>${escapeHtml(t.pin || "-")}</strong></div>
-        </div>
-      `).join("");
-
-      document.getElementById("playersTable").innerHTML = state.players.map((pl, idx) => {
-        const cls = pl.status === "Sold" ? "pill-sold" : pl.status === "Unsold" ? "pill-unsold" : "pill-pending";
-        const pic = sanitizePhotoUrl(pl.photo);
-        const picBtn = canManage
-          ? `<button class="btn-sm btn-blue" onclick="triggerRowPhotoUpload(${idx})">Upload</button>`
-          : `<span class="muted">-</span>`;
-        return `<tr>
-          <td><img src="${pic}" class="list-photo" alt="" />${escapeHtml(pl.name)}</td>
-          <td>${escapeHtml(pl.role)}</td>
-          <td>৳${pl.base}</td>
-          <td><span class="status-pill ${cls}">${escapeHtml(pl.status)}</span></td>
-          <td>${escapeHtml(pl.team || "-")}</td>
-          <td>${pl.price ? "৳" + pl.price : "-"}</td>
-          <td>${picBtn}</td>
-        </tr>`;
-      }).join("");
-
-      attachImageFallbacks();
-    }
-
-    render();
-    if (SHEET_WEBAPP_URL) {
-      pullFromSheet();
-      setInterval(pullFromSheet, 3000);
-    }
-  </script>
-</body>
-</html>
+        <h3>সব টিমের বাজেট (Purse) ও PIN</h3>
+        <div class="teams" id="
