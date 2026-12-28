@@ -3,796 +3,437 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live Cricket Player Auction — Google Sheets Sync</title>
+  <title>JPL Mega Auction — Live Bid & Timer</title>
   <style>
     :root {
-      --bg: #0b1220; --card: #121c33; --accent: #16a34a; --accent-2: #f59e0b;
-      --danger: #dc2626; --blue: #2563eb; --text: #f8fafc; --muted: #94a3b8; --border: #24324d;
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --blue: #3b82f6;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+    body {
+      margin: 0; padding: 16px;
+      background: var(--bg); color: var(--text);
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
     header {
-      display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
-      padding: 14px 20px; background: #0f172a; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
     }
-    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-    .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; display: grid; gap: 16px; }
-    .panel { display: grid; gap: 16px; }
-    .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
-    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
-    h2, h3 { margin: 0 0 12px; }
-    .stage-header { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
-    .stage-photo {
-      width: 90px; height: 90px; border-radius: 12px; object-fit: cover;
-      border: 2px solid var(--border); background: #1e293b; flex-shrink: 0;
+    h1 { margin: 0; font-size: 1.4rem; }
+    .badge {
+      background: var(--blue); color: #fff; padding: 4px 10px;
+      border-radius: 999px; font-size: 0.8rem; font-weight: 600;
     }
-    .list-photo {
-      width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
-      border: 1px solid var(--border); vertical-align: middle; margin-right: 8px;
+    .grid {
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px;
     }
-    .stage-price { font-size: 42px; font-weight: 800; color: var(--accent-2); margin: 8px 0; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    button, select, input {
-      background: #1e293b; color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 12px; font-size: 14px;
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
     }
-    button { cursor: pointer; font-weight: 600; }
-    button:hover { filter: brightness(1.1); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
-    .btn-green { background: var(--accent); border: none; }
-    .btn-amber { background: var(--accent-2); color: #0f172a; border: none; }
-    .btn-red { background: var(--danger); border: none; }
-    .btn-blue { background: var(--blue); border: none; }
-    .btn-active { outline: 2px solid #38bdf8; background: #1e3a8a; }
-    .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-    .team-box { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-    .team-box.active { border-color: var(--accent-2); }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .hidden { display: none !important; }
-    .status-pill { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-    .pill-sold { background: rgba(22,163,74,.2); color: #4ade80; }
-    .pill-unsold { background: rgba(220,38,38,.2); color: #f87171; }
-    .pill-pending { background: rgba(245,158,11,.2); color: #fbbf24; }
-    .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #fbbf24; }
-    .sync-dot.live { background: #4ade80; }
-    .badge-lock { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: rgba(245,158,11,.16); color: #fbbf24; }
-    .badge-ok { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: rgba(22,163,74,.18); color: #4ade80; }
-    .err-box { background: rgba(220,38,38,.18); border: 1px solid var(--danger); color: #fecaca; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+    .player-header {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    }
+    .player-name { font-size: 1.5rem; font-weight: 800; margin: 0; }
+    .player-role { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+    .timer-box {
+      min-width: 96px; text-align: center; padding: 10px;
+      border-radius: 10px; background: #0f172a; border: 2px solid var(--border);
+    }
+    .timer-box.urgent { border-color: var(--danger); color: var(--danger); }
+    .timer-num { font-size: 2rem; font-weight: 900; line-height: 1; }
+    .timer-label { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+
+    .bid-display {
+      margin: 16px 0; padding: 14px; border-radius: 10px;
+      background: #0f172a; border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px;
+    }
+    .bid-amount { font-size: 1.8rem; font-weight: 800; color: var(--accent); }
+    .bid-leader { font-size: 0.95rem; color: var(--muted); }
+    .bid-leader strong { color: #fff; }
+
+    .status-banner {
+      padding: 10px 12px; border-radius: 8px; font-weight: 700;
+      margin-bottom: 14px; background: #1e293b; text-align: center;
+    }
+    .status-banner.sold { background: rgba(34,197,94,.2); color: #86efac; border: 1px solid var(--accent); }
+    .status-banner.unsold { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid var(--danger); }
+
+    .teams-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .teams-panel { grid-template-columns: 1fr; } }
+    .team-card {
+      background: #0f172a; border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px;
+    }
+    .team-card.leading { border-color: var(--accent); }
+    .team-card.skipped { opacity: 0.55; border-color: var(--danger); }
+    .team-name { font-weight: 700; font-size: 0.98rem; }
+    .team-meta { font-size: 0.82rem; color: var(--muted); margin: 4px 0 10px; }
+    .btn-row { display: flex; gap: 6px; }
+    button {
+      border: 0; border-radius: 8px; padding: 8px 10px;
+      font-weight: 700; cursor: pointer; font-size: 0.85rem;
+    }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-bid { flex: 1; background: var(--accent); color: #052e16; }
+    .btn-skip { background: var(--danger); color: #fff; }
+    .btn-admin { background: var(--blue); color: #fff; padding: 10px 14px; }
+    .btn-warn { background: var(--warn); color: #1f2937; padding: 10px 14px; }
+
+    .admin-bar {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;
+      padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .squad-list {
+      margin: 6px 0 0; padding-left: 16px; font-size: 0.82rem; color: #d1d5db;
+    }
+    .log {
+      max-height: 220px; overflow-y: auto; font-size: 0.84rem;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .log-item {
+      padding: 6px 8px; border-radius: 6px; background: #0f172a;
+      border-left: 3px solid var(--blue);
+    }
   </style>
 </head>
 <body>
+<div class="container">
   <header>
     <div>
-      <strong>🏏 Cricket Player Auction</strong>
-      <div class="muted">
-        <span class="sync-dot" id="syncDot"></span>
-        <span id="syncStatus">Local Mode</span>
-      </div>
+      <h1>🏏 JPL Mega Auction — Live Desk</h1>
+      <div style="color:var(--muted); font-size:0.85rem;">১০ সেকেন্ড অটো-সোল্ড টাইমার + Skip লক সিস্টেম</div>
     </div>
-    <div class="nav-tabs">
-      <button id="tabOwner" class="btn-active" onclick="switchPanel('owner')">👑 Owner Panel</button>
-      <button id="tabTeams" onclick="switchPanel('teams')">🏏 Teams Panel</button>
-      <button id="tabAdmin" onclick="requestAdminPanel()">🔒 Admin Panel</button>
-    </div>
+    <span class="badge">Bid Increment: +৳100</span>
   </header>
 
-  <div class="container">
-    <div id="errBox" class="err-box hidden"></div>
-    <input id="rowPhotoInput" type="file" accept="image/*" class="hidden" onchange="onRowPhotoSelected(event)" />
-
-    <!-- TEAMS PANEL -->
-    <div id="teamsPanel" class="panel hidden">
-      <div class="card">
-        <h3>সব টিম ও স্কোয়াড (Teams Panel)</h3>
-        <div class="teams" id="publicTeamsGrid"></div>
-      </div>
-    </div>
-
-    <!-- ADMIN PANEL -->
-    <div id="adminPanel" class="panel hidden">
-      <div class="grid-2">
-        <div class="card">
-          <div class="muted" style="margin-bottom: 8px;">বর্তমান লাইভ প্লেয়ার</div>
-          <div class="stage-header">
-            <img id="aPlayerPhoto" class="stage-photo" src="" alt="Player Photo" />
-            <div>
-              <h2 id="aPlayerName" style="margin-bottom: 4px;">---</h2>
-              <div class="muted" id="aPlayerMeta">Role: - | Base: 0</div>
-              <button class="btn-sm btn-blue" style="margin-top:6px;" onclick="triggerRowPhotoUpload(state.currentIndex)">ছবি আপলোড</button>
-            </div>
-          </div>
-          <div class="stage-price" id="aCurrentBid">৳0</div>
-          <div class="muted">Highest Bidder: <strong id="aHighestBidder">নেই</strong></div>
-          <div class="row" style="margin-top: 14px;">
-            <select id="adminBidTeam"></select>
-            <button class="btn-amber" onclick="placeBid(10, 'admin')">+৳10 (Alt+1)</button>
-            <button class="btn-amber" onclick="placeBid(20, 'admin')">+৳20 (Alt+2)</button>
-            <button class="btn-amber" onclick="placeBid(50, 'admin')">+৳50 (Alt+3)</button>
-          </div>
-          <div class="row" style="margin-top: 12px;">
-            <button class="btn-green" onclick="markSold()">✔ Sold (Alt+S)</button>
-            <button class="btn-red" onclick="markUnsold()">✖ Unsold</button>
-            <button onclick="undoLast()">↩ Undo</button>
-            <button class="btn-blue" onclick="nextPlayer()">Next Player →</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>নতুন প্লেয়ার যোগ করুন</h3>
-          <div class="row" style="margin-bottom: 8px;">
-            <input id="newName" placeholder="প্লেয়ারের নাম" style="flex:1" />
-            <select id="newRole">
-              <option>Batsman</option>
-              <option>Bowler</option>
-              <option>All-rounder</option>
-              <option>Wicketkeeper</option>
-            </select>
-            <input id="newBase" type="number" value="2000" style="width:100px" />
-          </div>
-          <div class="row" style="margin-bottom: 12px;">
-            <input id="newPhotoUrl" placeholder="ছবির লিংক (ঐচ্ছিক)" style="flex:1" />
-            <input id="newPhotoFile" type="file" accept="image/*" style="width:190px; padding:6px;" />
-            <button class="btn-green" onclick="addPlayer()">Add</button>
-          </div>
-
-          <h3>নতুন টিম ও PIN যোগ করুন</h3>
-          <div class="row" style="margin-bottom: 12px;">
-            <input id="newTeamName" placeholder="টিমের নাম" style="flex:1" />
-            <input id="newTeamPurse" type="number" value="50000" style="width:100px" placeholder="বাজেট" />
-            <input id="newTeamPin" placeholder="PIN" style="width:85px" />
-            <button class="btn-blue" onclick="addTeam()">Add Team</button>
-          </div>
-
-          <div class="row">
-            <button onclick="exportCSV()">Export CSV</button>
-            <button class="btn-red" onclick="resetDemo()">Reset All Data</button>
-            <button onclick="logoutAdmin()">Lock Admin</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>সব টিমের বাজেট (Purse) ও PIN</h3>
-        <div class="teams" id="aTeamsGrid"></div>
-      </div>
-    </div>
-
-    <!-- OWNER PANEL -->
-    <div id="ownerPanel" class="panel">
-      <div class="card row" style="justify-content: space-between;">
-        <div class="row">
-          <strong>আপনার টিম সিলেক্ট করুন:</strong>
-          <select id="ownerTeamSelect" onchange="onOwnerTeamChange()"></select>
-          <span id="ownerAuthBadge" class="badge-lock">🔒 Locked</span>
-          <button id="btnUnlockOwner" class="btn-blue btn-sm" onclick="unlockOwnerTeam()">PIN দিয়ে Unlock</button>
-          <button id="btnLockOwner" class="btn-sm hidden" onclick="lockOwnerTeam()">Lock</button>
-        </div>
-        <div>
-          বাকি বাজেট: <strong id="ownerPurse" style="color: #4ade80; font-size: 18px;">৳0</strong>
-          &nbsp;|&nbsp; কেনা প্লেয়ার: <strong id="ownerBought">0</strong> জন
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="muted" style="margin-bottom: 8px;">লাইভ অকশন চলছে</div>
-          <div class="stage-header">
-            <img id="oPlayerPhoto" class="stage-photo" src="" alt="Player Photo" />
-            <div>
-              <h2 id="oPlayerName" style="margin-bottom: 4px;">---</h2>
-              <div class="muted" id="oPlayerMeta">Role: - | Base: 0</div>
-            </div>
-          </div>
-          <div class="stage-price" id="oCurrentBid">৳0</div>
-          <div class="muted">Highest Bidder: <strong id="oHighestBidder">নেই</strong></div>
-          <div class="row" style="margin-top: 14px;">
-            <button id="oBid10" class="btn-amber" onclick="placeBid(10, 'owner')">Bid +৳10 (Alt+1)</button>
-            <button id="oBid20" class="btn-amber" onclick="placeBid(20, 'owner')">Bid +৳20 (Alt+2)</button>
-            <button id="oBid50" class="btn-amber" onclick="placeBid(50, 'owner')">Bid +৳50 (Alt+3)</button>
-          </div>
-          <p class="muted" style="margin-top: 10px;">
-            • বিড করলে সবার স্ক্রিনে লাইভ আপডেট হবে। Sold হলে আপনার বাজেট থেকে টাকা অটোমেটিক কমবে।
-          </p>
-        </div>
-
-        <div class="card">
-          <h3>আমার টিমের কেনা প্লেয়ার (My Squad)</h3>
-          <table>
-            <thead><tr><th>নাম</th><th>রোল</th><th>দাম</th></tr></thead>
-            <tbody id="ownerSquadTable"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- SHARED PLAYER LIST -->
+  <div class="grid">
+    <!-- Left: Active Player & Bidding -->
     <div class="card">
-      <h3>সম্পূর্ণ প্লেয়ার লিস্ট</h3>
-      <table>
-        <thead>
-          <tr><th>নাম</th><th>রোল</th><th>Base</th><th>Status</th><th>Team</th><th>Sold Price</th><th>ছবি</th></tr>
-        </thead>
-        <tbody id="playersTable"></tbody>
-      </table>
+      <div id="status-banner" class="status-banner">পরবর্তী প্লেয়ার শুরু করতে "Start / Next Player" চাপুন</div>
+
+      <div class="player-header">
+        <div>
+          <h2 class="player-name" id="player-name">—</h2>
+          <div class="player-role" id="player-role">Base Price: —</div>
+        </div>
+        <div class="timer-box" id="timer-box">
+          <div class="timer-num" id="bid-timer">10s</div>
+          <div class="timer-label">TIME LEFT</div>
+        </div>
+      </div>
+
+      <div class="bid-display">
+        <div>
+          <div style="font-size:0.78rem; color:var(--muted);">CURRENT BID</div>
+          <div class="bid-amount" id="current-bid">৳0</div>
+        </div>
+        <div class="bid-leader">
+          Highest Bidder: <strong id="highest-bidder">None</strong>
+        </div>
+      </div>
+
+      <div class="teams-panel" id="teams-panel"></div>
+
+      <div class="admin-bar">
+        <button class="btn-admin" onclick="startNextPlayer()">▶ Start / Next Player</button>
+        <button class="btn-warn" onclick="forceFinalize()">⏹ End Lot Now</button>
+        <button class="btn-skip" onclick="resetAuction()">↻ Reset Demo</button>
+      </div>
+    </div>
+
+    <!-- Right: Squads & Live Log -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <h3 style="margin:0 0 10px; font-size:1.05rem;">টিম স্কোয়াড ও বাজেট</h3>
+        <div id="squads-summary"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 10px; font-size:1.05rem;">লাইভ অকশন লগ</h3>
+        <div class="log" id="auction-log"></div>
+      </div>
     </div>
   </div>
+</div>
 
-  <script>
-    const SHEET_WEBAPP_URL = "https://script.google.com/macros/s/AKfycby2pUDoZWVMhTr0ltq8j4pfg4vkOmSV9oiMyAj9fP9Z1LxCnt9IqzSUr8maiyLgUNaD/exec";
-    const ADMIN_PIN = "1234";
-    const STORAGE_KEY = "cricket_auction_sheet_v2";
-    const OWNER_AUTH_KEY = "auction_owner_unlocked_team";
-    const DEFAULT_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90" viewBox="0 0 90 90">' +
-      '<rect width="90" height="90" fill="#1e293b"/>' +
-      '<circle cx="45" cy="34" r="15" fill="#64748b"/>' +
-      '<path d="M18 78c3-16 15-24 27-24s24 8 27 24" fill="#64748b"/>' +
-      '</svg>'
-    );
+<script>
+  const BID_DURATION_MS = 10_000; // ১০ সেকেন্ড
+  const BID_INCREMENT = 100;
 
-    function showErr(msg) {
-      const box = document.getElementById("errBox");
-      if (!box) return;
-      box.textContent = "Error: " + msg;
-      box.classList.remove("hidden");
+  // প্রাথমিক টিম ডেটা (আপনার প্রয়োজন মতো নাম/বাজেট পরিবর্তন করুন)
+  const INITIAL_TEAMS = [
+    { id: "team_ai", name: "Team AI", purse: 2000, maxSquad: 12, squad: [] },
+    { id: "sankar", name: "শাঁখারীকাঠী সুপার স্টার", purse: 2000, maxSquad: 12, squad: [] },
+    { id: "unique", name: "Unique Riders", purse: 2000, maxSquad: 12, squad: [] },
+    { id: "warriors", name: "Jankhali Warriors", purse: 2000, maxSquad: 12, squad: [] }
+  ];
+
+  // প্লেয়ার লিস্ট (ডেমো)
+  const INITIAL_PLAYERS = [
+    { id: "p1", name: "Sakib Al Hasan (Demo)", role: "All-Rounder", basePrice: 200 },
+    { id: "p2", name: "Tamim Iqbal (Demo)", role: "Batsman", basePrice: 200 },
+    { id: "p3", name: "Mustafizur Rahman (Demo)", role: "Bowler", basePrice: 150 },
+    { id: "p4", name: "Litton Das (Demo)", role: "Wicket-Keeper", basePrice: 150 }
+  ];
+
+  let teams = [];
+  let teamsById = {};
+  let players = [];
+  let playerIndex = -1;
+  let currentLot = null;
+  let timerInterval = null;
+
+  function initData() {
+    teams = INITIAL_TEAMS.map(t => ({ ...t, squad: [] }));
+    teamsById = {};
+    teams.forEach(t => teamsById[t.id] = t);
+    players = INITIAL_PLAYERS.map(p => ({ ...p }));
+    playerIndex = -1;
+    currentLot = null;
+    if (timerInterval) clearInterval(timerInterval);
+    document.getElementById("auction-log").innerHTML = "";
+    renderAll();
+  }
+
+  function addLog(text) {
+    const logEl = document.getElementById("auction-log");
+    const item = document.createElement("div");
+    item.className = "log-item";
+    item.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+    logEl.prepend(item);
+  }
+
+  function startNextPlayer() {
+    if (timerInterval) clearInterval(timerInterval);
+    playerIndex++;
+
+    if (playerIndex >= players.length) {
+      setBanner("সব প্লেয়ারের নিলাম শেষ!", "");
+      currentLot = null;
+      renderAll();
+      return;
     }
-    window.addEventListener("error", e => showErr(e.message || "Script error"));
 
-    const defaultState = {
-      updatedAt: 0,
-      currentIndex: 0,
-      currentBid: 3000,
-      highestBidder: null,
-      history: [],
-      teams: [
-        { id: "t1", name: "Team AI", purse: 50000, bought: 0, pin: "1111" },
-        { id: "t2", name: "Unique Riders", purse: 50000, bought: 0, pin: "2222" },
-        { id: "t3", name: "Jankhali Warriors", purse: 50000, bought: 0, pin: "3333" },
-        { id: "t4", name: "শাঁখারীকাঠী সুপার স্টার", purse: 50000, bought: 0, pin: "4444" }
-      ],
-      players: [
-        { name: "Rafiul Islam", role: "All-rounder", base: 3000, photo: "", status: "Pending", team: "", price: 0 },
-        { name: "Tanvir Hasan", role: "Batsman", base: 2500, photo: "", status: "Pending", team: "", price: 0 },
-        { name: "Nayeem Sheikh", role: "Bowler", base: 2000, photo: "", status: "Pending", team: "", price: 0 }
-      ]
+    const p = players[playerIndex];
+    currentLot = {
+      playerId: p.id,
+      playerName: p.name,
+      role: p.role,
+      basePrice: p.basePrice,
+      currentBid: p.basePrice,
+      highestBidderId: null,
+      passedTeamIds: [], // যারা Skip করেছে
+      status: "LIVE",
+      endsAt: Date.now() + BID_DURATION_MS
     };
 
-    function cloneDefaultState() {
-      return JSON.parse(JSON.stringify(defaultState));
-    }
+    setBanner(`LIVE: ${p.name} এর বিডিং চলছে!`, "");
+    addLog(`নতুন প্লেয়ার উঠেছে: ${p.name} (Base: ৳${p.basePrice})`);
+    startTimerLoop();
+    renderAll();
+  }
 
-    function safeParse(str, fb) {
-      try { return JSON.parse(str); } catch (_) { return fb; }
-    }
+  function startTimerLoop() {
+    if (timerInterval) clearInterval(timerInterval);
 
-    function normalizeState(raw) {
-      const base = cloneDefaultState();
-      if (!raw || typeof raw !== "object") return base;
-      const teams = (Array.isArray(raw.teams) && raw.teams.length ? raw.teams : base.teams).map((t, i) => ({
-        id: String(t && t.id ? t.id : `t${i + 1}`),
-        name: String(t && t.name ? t.name : `Team ${i + 1}`),
-        purse: Number.isFinite(Number(t && t.purse)) ? Number(t.purse) : 50000,
-        bought: Number.isFinite(Number(t && t.bought)) ? Number(t.bought) : 0,
-        pin: String((t && t.pin) ?? base.teams[i]?.pin ?? (1000 + (i + 1) * 1111)).trim()
-      }));
-      const players = (Array.isArray(raw.players) && raw.players.length ? raw.players : base.players).map(p => ({
-        name: String(p && p.name ? p.name : "Player"),
-        role: String(p && p.role ? p.role : "All-rounder"),
-        base: Number.isFinite(Number(p && p.base)) ? Number(p.base) : 1000,
-        photo: String(p && p.photo ? p.photo : ""),
-        status: ["Pending", "Sold", "Unsold"].includes(p && p.status) ? p.status : "Pending",
-        team: String(p && p.team ? p.team : ""),
-        price: Number.isFinite(Number(p && p.price)) ? Number(p.price) : 0
-      }));
-      const maxIdx = Math.max(0, players.length - 1);
-      const currentIndex = Math.min(Math.max(0, Number(raw.currentIndex) || 0), maxIdx);
-      return {
-        updatedAt: Number(raw.updatedAt) || 0,
-        currentIndex,
-        currentBid: Number.isFinite(Number(raw.currentBid)) ? Number(raw.currentBid) : (players[currentIndex]?.base || 0),
-        highestBidder: teams.some(t => t.id === raw.highestBidder) ? raw.highestBidder : null,
-        teams,
-        players,
-        history: Array.isArray(raw.history) ? raw.history.slice(-20) : []
-      };
-    }
-
-    let state = normalizeState(safeParse(localStorage.getItem(STORAGE_KEY), null));
-    let adminUnlocked = sessionStorage.getItem("auction_admin_ok") === "1";
-    let unlockedOwnerTeamId = sessionStorage.getItem(OWNER_AUTH_KEY) || "";
-    let pendingUploadIdx = null;
-
-    function isOwnerUnlocked(teamId) {
-      const team = state.teams.find(t => t.id === teamId);
-      if (!team) return false;
-      return !team.pin || unlockedOwnerTeamId === team.id;
-    }
-
-    function unlockOwnerTeam() {
-      const teamId = document.getElementById("ownerTeamSelect").value;
-      const team = state.teams.find(t => t.id === teamId);
-      if (!team) return;
-      const entered = prompt(`${team.name}-এর PIN দিন:`);
-      if (entered === null) return;
-      if (entered.trim() === String(team.pin).trim()) {
-        unlockedOwnerTeamId = team.id;
-        sessionStorage.setItem(OWNER_AUTH_KEY, team.id);
-        render();
-      } else {
-        alert("ভুল টিম PIN!");
+    timerInterval = setInterval(() => {
+      if (!currentLot || currentLot.status !== "LIVE") {
+        clearInterval(timerInterval);
+        return;
       }
-    }
 
-    function lockOwnerTeam() {
-      unlockedOwnerTeamId = "";
-      sessionStorage.removeItem(OWNER_AUTH_KEY);
-      render();
-    }
+      const remainingMs = currentLot.endsAt - Date.now();
+      const sec = Math.max(0, Math.ceil(remainingMs / 1000));
+      updateTimerUI(sec);
 
-    function onOwnerTeamChange() {
-      const selectedId = document.getElementById("ownerTeamSelect").value;
-      if (unlockedOwnerTeamId && unlockedOwnerTeamId !== selectedId) {
-        unlockedOwnerTeamId = "";
-        sessionStorage.removeItem(OWNER_AUTH_KEY);
+      if (remainingMs <= 0) {
+        clearInterval(timerInterval);
+        finalizeLot();
       }
-      render();
+    }, 150);
+  }
+
+  function updateTimerUI(sec) {
+    const numEl = document.getElementById("bid-timer");
+    const boxEl = document.getElementById("timer-box");
+    numEl.textContent = `${sec}s`;
+    boxEl.classList.toggle("urgent", sec <= 3 && currentLot && currentLot.status === "LIVE");
+  }
+
+  function placeBid(teamId) {
+    if (!currentLot || currentLot.status !== "LIVE") return;
+    if (Date.now() >= currentLot.endsAt) return;
+    if (currentLot.passedTeamIds.includes(teamId)) return; // Skip করা টিম আর বিড করতে পারবে না
+    if (currentLot.highestBidderId === teamId) return;
+
+    const team = teamsById[teamId];
+    if (!team) return;
+
+    const nextAmount = currentLot.highestBidderId
+      ? currentLot.currentBid + BID_INCREMENT
+      : currentLot.basePrice;
+
+    if (team.purse < nextAmount) {
+      alert(`${team.name}-এর পর্যাপ্ত বাজেট নেই! (বাকি: ৳${team.purse})`);
+      return;
+    }
+    if (team.squad.length >= team.maxSquad) {
+      alert(`${team.name}-এর স্কোয়াড পূর্ণ হয়ে গেছে!`);
+      return;
     }
 
-    function setSyncUI(live, text) {
-      document.getElementById("syncDot").classList.toggle("live", live);
-      document.getElementById("syncStatus").textContent = text;
+    currentLot.currentBid = nextAmount;
+    currentLot.highestBidderId = teamId;
+    currentLot.endsAt = Date.now() + BID_DURATION_MS; // আবার ১০ সেকেন্ড রিসেট
+
+    addLog(`${team.name} বিড করেছে ৳${nextAmount}`);
+    startTimerLoop();
+    renderAll();
+  }
+
+  function skipLot(teamId) {
+    if (!currentLot || currentLot.status !== "LIVE") return;
+    if (!currentLot.passedTeamIds.includes(teamId)) {
+      currentLot.passedTeamIds.push(teamId);
+      addLog(`${teamsById[teamId].name} Skip করেছে (এই প্লেয়ারে আর বিড করতে পারবে না)`);
     }
 
-    async function pullFromSheet() {
-      if (!SHEET_WEBAPP_URL) return;
-      try {
-        const res = await fetch(SHEET_WEBAPP_URL + "?t=" + Date.now(), { cache: "no-store" });
-        const data = safeParse(await res.text(), null);
-        setSyncUI(true, "Google Sheet Live (3s)");
-        if (data && data.ok && data.state && (Number(data.state.updatedAt) || 0) > (Number(state.updatedAt) || 0)) {
-          const incoming = normalizeState(data.state);
-          incoming.teams = incoming.teams.map(t => {
-            const loc = state.teams.find(lt => lt.id === t.id || lt.name === t.name);
-            return { ...t, pin: t.pin || (loc ? loc.pin : "") };
-          });
-          incoming.players = incoming.players.map((p, idx) => {
-            const loc = state.players[idx] || state.players.find(lp => lp.name === p.name);
-            return { ...p, photo: p.photo || (loc ? loc.photo : "") };
-          });
-          state = incoming;
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-          render();
-        }
-      } catch (e) {
-        setSyncUI(false, "Sheet Sync Error");
-      }
+    // হায়েস্ট বিডার ছাড়া বাকি সবাই Skip করলে সাথে সাথেই শেষ
+    const remainingActive = teams.filter(
+      t => t.id !== currentLot.highestBidderId && !currentLot.passedTeamIds.includes(t.id)
+    );
+
+    if (remainingActive.length === 0) {
+      if (timerInterval) clearInterval(timerInterval);
+      finalizeLot();
+      return;
     }
 
-    async function pushToSheet(action = "bid") {
-      if (!SHEET_WEBAPP_URL) return;
-      try {
-        await fetch(SHEET_WEBAPP_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action, pin: ADMIN_PIN, state })
-        });
-      } catch (e) {
-        console.error(e);
-      }
+    renderAll();
+  }
+
+  function forceFinalize() {
+    if (!currentLot || currentLot.status !== "LIVE") return;
+    if (timerInterval) clearInterval(timerInterval);
+    finalizeLot();
+  }
+
+  function finalizeLot() {
+    if (!currentLot || currentLot.status !== "LIVE") return;
+
+    if (currentLot.highestBidderId) {
+      currentLot.status = "SOLD";
+      const winner = teamsById[currentLot.highestBidderId];
+      winner.purse -= currentLot.currentBid; // বাজেট থেকে দাম কাটা
+      winner.squad.push({
+        name: currentLot.playerName,
+        price: currentLot.currentBid
+      });
+
+      const msg = `SOLD! ${currentLot.playerName} → ${winner.name} (৳${currentLot.currentBid})`;
+      setBanner(msg, "sold");
+      addLog(msg);
+    } else {
+      currentLot.status = "UNSOLD";
+      const msg = `UNSOLD! ${currentLot.playerName} — কেউ বিড করেনি`;
+      setBanner(msg, "unsold");
+      addLog(msg);
     }
 
-    function save(action = "bid") {
-      state.updatedAt = Date.now();
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-      render();
-      pushToSheet(action);
+    updateTimerUI(0);
+    renderAll();
+  }
+
+  function setBanner(text, mode) {
+    const el = document.getElementById("status-banner");
+    el.textContent = text;
+    el.className = "status-banner" + (mode ? " " + mode : "");
+  }
+
+  function renderAll() {
+    if (currentLot) {
+      document.getElementById("player-name").textContent = currentLot.playerName;
+      document.getElementById("player-role").textContent =
+        `${currentLot.role} • Base Price: ৳${currentLot.basePrice}`;
+      document.getElementById("current-bid").textContent = `৳${currentLot.currentBid}`;
+      document.getElementById("highest-bidder").textContent = currentLot.highestBidderId
+        ? teamsById[currentLot.highestBidderId].name
+        : "None";
+    } else {
+      document.getElementById("player-name").textContent = "—";
+      document.getElementById("player-role").textContent = "Base Price: —";
+      document.getElementById("current-bid").textContent = "৳0";
+      document.getElementById("highest-bidder").textContent = "None";
+      updateTimerUI(10);
     }
 
-    function requestAdminPanel() {
-      if (adminUnlocked) return switchPanel("admin");
-      const pin = prompt("Admin PIN দিন:");
-      if (pin === ADMIN_PIN) {
-        adminUnlocked = true;
-        sessionStorage.setItem("auction_admin_ok", "1");
-        switchPanel("admin");
-      } else if (pin !== null) {
-        alert("ভুল PIN!");
-      }
-    }
+    // টিম কন্ট্রোল প্যানেল
+    const panel = document.getElementById("teams-panel");
+    panel.innerHTML = "";
+    const isLive = currentLot && currentLot.status === "LIVE";
+    const nextBidAmt = currentLot
+      ? (currentLot.highestBidderId ? currentLot.currentBid + BID_INCREMENT : currentLot.basePrice)
+      : 0;
 
-    function logoutAdmin() {
-      adminUnlocked = false;
-      sessionStorage.removeItem("auction_admin_ok");
-      switchPanel("owner");
-    }
+    teams.forEach(t => {
+      const isSkipped = currentLot?.passedTeamIds.includes(t.id);
+      const isLeading = currentLot?.highestBidderId === t.id;
+      const canBid = isLive && !isSkipped && !isLeading && t.purse >= nextBidAmt && t.squad.length < t.maxSquad;
+      const canSkip = isLive && !isSkipped && !isLeading;
 
-    function switchPanel(panel) {
-      if (panel === "admin" && !adminUnlocked) return;
-      document.getElementById("ownerPanel").classList.toggle("hidden", panel !== "owner");
-      document.getElementById("teamsPanel").classList.toggle("hidden", panel !== "teams");
-      document.getElementById("adminPanel").classList.toggle("hidden", panel !== "admin");
-      document.getElementById("tabOwner").classList.toggle("btn-active", panel === "owner");
-      document.getElementById("tabTeams").classList.toggle("btn-active", panel === "teams");
-      document.getElementById("tabAdmin").classList.toggle("btn-active", panel === "admin");
-      render();
-    }
-
-    function snapshot() {
-      state.history.push(JSON.stringify({
-        currentIndex: state.currentIndex,
-        currentBid: state.currentBid,
-        highestBidder: state.highestBidder,
-        teams: state.teams,
-        players: state.players
-      }));
-      if (state.history.length > 20) state.history.shift();
-    }
-
-    function undoLast() {
-      if (!adminUnlocked) return;
-      const prev = state.history.pop();
-      const parsed = prev ? safeParse(prev, null) : null;
-      if (!parsed) return;
-      Object.assign(state, parsed);
-      save("save");
-    }
-
-    function placeBid(inc, source) {
-      const p = state.players[state.currentIndex];
-      const teamId = source === "owner"
-        ? document.getElementById("ownerTeamSelect").value
-        : document.getElementById("adminBidTeam").value;
-      if (source === "owner" && !isOwnerUnlocked(teamId)) return alert("আগে আপনার টিমের PIN দিয়ে Unlock করুন!");
-      const team = state.teams.find(t => t.id === teamId);
-      if (!p || !team || p.status !== "Pending") return;
-      const nextAmount = (state.highestBidder ? state.currentBid : p.base) + inc;
-      if (team.purse < nextAmount) return alert(`${team.name}-এর বাজেট কম!`);
-      snapshot();
-      state.currentBid = nextAmount;
-      state.highestBidder = team.id;
-      save("bid");
-    }
-
-    function markSold() {
-      if (!adminUnlocked) return;
-      const p = state.players[state.currentIndex];
-      if (!p || !state.highestBidder || p.status !== "Pending") return;
-      const team = state.teams.find(t => t.id === state.highestBidder);
-      if (!team) return;
-      snapshot();
-      p.status = "Sold"; p.team = team.name; p.price = state.currentBid;
-      team.purse = Math.max(0, team.purse - state.currentBid); team.bought += 1;
-      nextPlayer(true);
-    }
-
-    function markUnsold() {
-      if (!adminUnlocked) return;
-      const p = state.players[state.currentIndex];
-      if (!p || p.status !== "Pending") return;
-      snapshot();
-      p.status = "Unsold";
-      nextPlayer(true);
-    }
-
-    function nextPlayer(skipSnap = false) {
-      if (!adminUnlocked) return;
-      const nextIdx = state.players.findIndex((p, i) => i > state.currentIndex && p.status === "Pending");
-      state.currentIndex = nextIdx !== -1 ? nextIdx : 0;
-      const p = state.players[state.currentIndex];
-      state.currentBid = p ? p.base : 0;
-      state.highestBidder = null;
-      if (!skipSnap) snapshot();
-      save("save");
-    }
-
-    function addTeam() {
-      if (!adminUnlocked) return;
-      const name = document.getElementById("newTeamName").value.trim();
-      const purse = Number(document.getElementById("newTeamPurse").value);
-      const pin = document.getElementById("newTeamPin").value.trim() || String(Math.floor(1000 + Math.random() * 9000));
-      if (!name || !purse || purse <= 0) return alert("সঠিক টিমের নাম ও বাজেট দিন!");
-      snapshot();
-      state.teams.push({ id: "t" + Date.now(), name, purse, bought: 0, pin });
-      document.getElementById("newTeamName").value = "";
-      document.getElementById("newTeamPin").value = "";
-      save("save");
-    }
-
-    function editTeamPurse(teamId) {
-      if (!adminUnlocked) return;
-      const team = state.teams.find(t => t.id === teamId);
-      if (!team) return;
-      const val = prompt(`${team.name}-এর নতুন বাজেট (৳):`, team.purse);
-      if (val === null) return;
-      const num = Number(val);
-      if (isNaN(num) || num < 0) return alert("সঠিক সংখ্যা দিন!");
-      snapshot();
-      team.purse = num;
-      save("save");
-    }
-
-    function editTeamPin(teamId) {
-      if (!adminUnlocked) return;
-      const team = state.teams.find(t => t.id === teamId);
-      if (!team) return;
-      const val = prompt(`${team.name}-এর নতুন PIN:`, team.pin || "");
-      if (val === null || !val.trim()) return;
-      snapshot();
-      team.pin = val.trim();
-      if (unlockedOwnerTeamId === team.id) lockOwnerTeam();
-      save("save");
-    }
-
-    function triggerRowPhotoUpload(idx) {
-      if (!adminUnlocked) return;
-      pendingUploadIdx = idx;
-      const inp = document.getElementById("rowPhotoInput");
-      inp.value = "";
-      inp.click();
-    }
-
-    function onRowPhotoSelected(e) {
-      const file = e.target.files && e.target.files[0];
-      const idx = pendingUploadIdx;
-      pendingUploadIdx = null;
-      if (!file || idx === null || !state.players[idx]) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        snapshot();
-        state.players[idx].photo = ev.target.result;
-        save("save");
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function addPlayer() {
-      if (!adminUnlocked) return;
-      const name = document.getElementById("newName").value.trim();
-      const role = document.getElementById("newRole").value;
-      const base = Number(document.getElementById("newBase").value) || 1000;
-      const photoUrl = document.getElementById("newPhotoUrl").value.trim();
-      const fileInput = document.getElementById("newPhotoFile");
-      const file = fileInput.files && fileInput.files[0];
-      if (!name) return;
-
-      const pushP = photo => {
-        state.players.push({ name, role, base, photo: photo || "", status: "Pending", team: "", price: 0 });
-        document.getElementById("newName").value = "";
-        document.getElementById("newPhotoUrl").value = "";
-        fileInput.value = "";
-        save("save");
-      };
-
-      if (photoUrl) pushP(photoUrl);
-      else if (file) {
-        const reader = new FileReader();
-        reader.onload = ev => pushP(ev.target.result);
-        reader.readAsDataURL(file);
-      } else pushP("");
-    }
-
-    function exportCSV() {
-      const rows = [["Name","Role","Base","Status","Team","Price"]];
-      state.players.forEach(p => rows.push([p.name, p.role, p.base, p.status, p.team, p.price]));
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv" }));
-      a.download = "auction-results.csv";
-      a.click();
-    }
-
-    function resetDemo() {
-      if (!adminUnlocked || !confirm("সব ডেটা রিসেট করবেন?")) return;
-      state = cloneDefaultState();
-      save("reset");
-    }
-
-    document.addEventListener("keydown", e => {
-      if (!e.altKey) return;
-      const isAdminVisible = !document.getElementById("adminPanel").classList.contains("hidden");
-      const source = isAdminVisible ? "admin" : "owner";
-      if (e.key === "1") { e.preventDefault(); placeBid(10, source); }
-      else if (e.key === "2") { e.preventDefault(); placeBid(20, source); }
-      else if (e.key === "3") { e.preventDefault(); placeBid(50, source); }
-      else if (e.key.toLowerCase() === "s" && isAdminVisible) { e.preventDefault(); markSold(); }
+      const card = document.createElement("div");
+      card.className = "team-card" + (isLeading ? " leading" : "") + (isSkipped ? " skipped" : "");
+      card.innerHTML = `
+        <div class="team-name">${t.name}</div>
+        <div class="team-meta">Purse: <strong>৳${t.purse}</strong> • Squad: ${t.squad.length}/${t.maxSquad}</div>
+        <div class="btn-row">
+          <button class="btn-bid" ${canBid ? "" : "disabled"} onclick="placeBid('${t.id}')">
+            ${isLeading ? "Leading" : isSkipped ? "Skipped" : `Bid ৳${nextBidAmt}`}
+          </button>
+          <button class="btn-skip" ${canSkip ? "" : "disabled"} onclick="skipLot('${t.id}')">
+            Skip
+          </button>
+        </div>
+      `;
+      panel.appendChild(card);
     });
 
-    function render() {
-      try {
-        state = normalizeState(state);
-        const p = state.players[state.currentIndex] || { name: "সব প্লেয়ার শেষ", role: "-", base: 0, photo: "", status: "Done" };
-        const bidder = state.teams.find(t => t.id === state.highestBidder);
-        const pic = p.photo || DEFAULT_PHOTO;
-
-        document.getElementById("aPlayerName").textContent = p.name;
-        document.getElementById("aPlayerMeta").textContent = `Role: ${p.role} | Base: ৳${p.base} | Status: ${p.status}`;
-        document.getElementById("aPlayerPhoto").src = pic;
-        document.getElementById("aCurrentBid").textContent = `৳${state.currentBid}`;
-        document.getElementById("aHighestBidder").textContent = bidder ? bidder.name : "নেই";
-
-        document.getElementById("oPlayerName").textContent = p.name;
-        document.getElementById("oPlayerMeta").textContent = `Role: ${p.role} | Base: ৳${p.base} | Status: ${p.status}`;
-        document.getElementById("oPlayerPhoto").src = pic;
-        document.getElementById("oCurrentBid").textContent = `৳${state.currentBid}`;
-        document.getElementById("oHighestBidder").textContent = bidder ? bidder.name : "নেই";
-
-        const aSel = document.getElementById("adminBidTeam");
-        const oSel = document.getElementById("ownerTeamSelect");
-        const aVal = aSel.value;
-        const oVal = oSel.value || state.teams[0].id;
-        aSel.innerHTML = state.teams.map(t => `<option value="${t.id}">${t.name} (৳${t.purse})</option>`).join("");
-        oSel.innerHTML = state.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
-        if (aVal && state.teams.some(t => t.id === aVal)) aSel.value = aVal;
-        oSel.value = state.teams.some(t => t.id === oVal) ? oVal : state.teams[0].id;
-
-        const myTeam = state.teams.find(t => t.id === oSel.value) || state.teams[0];
-        const ok = isOwnerUnlocked(myTeam.id);
-        const badge = document.getElementById("ownerAuthBadge");
-        badge.textContent = ok ? "🔓 Unlocked" : "🔒 Locked";
-        badge.className = ok ? "badge-ok" : "badge-lock";
-        document.getElementById("btnUnlockOwner").classList.toggle("hidden", ok);
-        document.getElementById("btnLockOwner").classList.toggle("hidden", !ok);
-        ["oBid10", "oBid20", "oBid50"].forEach(id => { document.getElementById(id).disabled = !ok; });
-
-        document.getElementById("ownerPurse").textContent = `৳${myTeam.purse}`;
-        document.getElementById("ownerBought").textContent = myTeam.bought;
-        const myPlayers = state.players.filter(pl => pl.status === "Sold" && pl.team === myTeam.name);
-        document.getElementById("ownerSquadTable").innerHTML = myPlayers.length
-          ? myPlayers.map(pl => `<tr><td>${pl.name}</td><td>${pl.role}</td><td>৳${pl.price}</td></tr>`).join("")
-          : `<tr><td colspan="3" class="muted">এখনো কোনো প্লেয়ার কেনা হয়নি</td></tr>`;
-
-        document.getElementById("publicTeamsGrid").innerHTML = state.teams.map(t => {
-          const squad = state.players.filter(pl => pl.status === "Sold" && pl.team === t.name);
-          return `
-            <div class="team-box ${t.id === state.highestBidder ? "active" : ""}">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong>${t.name}</strong>
-                <span class="${isOwnerUnlocked(t.id) ? "badge-ok" : "badge-lock"}">${isOwnerUnlocked(t.id) ? "Unlocked" : "PIN Locked"}</span>
-              </div>
-              <div class="muted" style="margin-top:6px;">বাকি বাজেট: <strong>৳${t.purse}</strong></div>
-              <div class="muted">প্লেয়ার: ${t.bought} জন</div>
-              <div class="muted" style="margin-top:6px;">
-                ${squad.length ? squad.map(s => `• ${s.name} (৳${s.price})`).join("<br>") : "কোনো প্লেয়ার কেনা হয়নি"}
-              </div>
-            </div>
-          `;
-        }).join("");
-
-        document.getElementById("aTeamsGrid").innerHTML = state.teams.map(t => `
-          <div class="team-box ${t.id === state.highestBidder ? "active" : ""}">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>${t.name}</strong>
-              <div style="display:flex; gap:4px;">
-                <button class="btn-sm btn-blue" onclick="editTeamPurse('${t.id}')">Edit</button>
-                <button class="btn-sm btn-amber" onclick="editTeamPin('${t.id}')">PIN</button>
-              </div>
-            </div>
-            <div class="muted" style="margin-top:6px;">বাকি বাজেট: ৳${t.purse}</div>
-            <div class="muted">প্লেয়ার: ${t.bought} জন | PIN: <strong>${t.pin}</strong></div>
+    // স্কোয়াড সামারি
+    const sum = document.getElementById("squads-summary");
+    sum.innerHTML = teams.map(t => {
+      const list = t.squad.length
+        ? `<ul class="squad-list">${t.squad.map(p => `<li>${p.name} — ৳${p.price}</li>`).join("")}</ul>`
+        : `<div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">কোনো প্লেয়ার কেনা হয়নি</div>`;
+      return `
+        <div style="margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; font-size:0.9rem;">
+            <strong>${t.name}</strong>
+            <span style="color:var(--accent);">৳${t.purse}</span>
           </div>
-        `).join("");
+          ${list}
+        </div>
+      `;
+    }).join("");
+  }
 
-        document.getElementById("playersTable").innerHTML = state.players.map((pl, idx) => {
-          const cls = pl.status === "Sold" ? "pill-sold" : pl.status === "Unsold" ? "pill-unsold" : "pill-pending";
-          const plPic = pl.photo || DEFAULT_PHOTO;
-          const upBtn = adminUnlocked ? `<button class="btn-sm btn-blue" onclick="triggerRowPhotoUpload(${idx})">Upload</button>` : `-`;
-          return `<tr>
-            <td><img src="${plPic}" class="list-photo" alt="" />${pl.name}</td>
-            <td>${pl.role}</td>
-            <td>৳${pl.base}</td>
-            <td><span class="status-pill ${cls}">${pl.status}</span></td>
-            <td>${pl.team || "-"}</td>
-            <td>${pl.price ? "৳" + pl.price : "-"}</td>
-            <td>${upBtn}</td>
-          </tr>`;
-        }).join("");
-      } catch (err) {
-        showErr(err.message || "Render error");
-      }
-    }
+  function resetAuction() {
+    initData();
+    setBanner('পরবর্তী প্লেয়ার শুরু করতে "Start / Next Player" চাপুন', "");
+  }
 
-    render();
-    if (SHEET_WEBAPP_URL) {
-      pullFromSheet();
-      setInterval(pullFromSheet, 3000);
-    }
-  </script>
+  initData();
+</script>
 </body>
-</html>const BID_DURATION_MS = 10_000;
-
-function canTeamBid(lot, teamId, allTeamIds) {
-  if (lot.status !== "LIVE") return { ok: false, reason: "LOT_CLOSED" };
-  if (Date.now() >= lot.endsAt) return { ok: false, reason: "TIME_UP" };
-  if (lot.passedTeamIds.includes(teamId)) return { ok: false, reason: "SKIPPED" };
-  if (lot.highestBidderId === teamId) return { ok: false, reason: "ALREADY_HIGHEST" };
-  return { ok: true };
-}
-
-function placeBid(lot, teamId, amount, allTeamIds) {
-  const check = canTeamBid(lot, teamId, allTeamIds);
-  if (!check.ok) return check;
-  if (amount <= lot.currentBid) return { ok: false, reason: "BID_TOO_LOW" };
-
-  lot.currentBid = amount;
-  lot.highestBidderId = teamId;
-  // লাস্ট বিডের আগে ১০ সেকেন্ডের নতুন উইন্ডো
-  lot.endsAt = Date.now() + BID_DURATION_MS;
-
-  return { ok: true, lot };
-}
-
-function skipLot(lot, teamId, allTeamIds) {
-  if (lot.status !== "LIVE") return { ok: false, reason: "LOT_CLOSED" };
-  if (!lot.passedTeamIds.includes(teamId)) {
-    lot.passedTeamIds.push(teamId);
-  }
-
-  // হায়েস্ট বিডার ছাড়া বাকি সবাই কি Skip করে ফেলেছে?
-  const remainingBidders = allTeamIds.filter(
-    (id) => id !== lot.highestBidderId && !lot.passedTeamIds.includes(id)
-  );
-
-  if (remainingBidders.length === 0) {
-    if (lot.highestBidderId) {
-      lot.status = "SOLD";
-    } else {
-      lot.status = "UNSOLD";
-    }
-  }
-
-  return { ok: true, lot };
-}const BID_DURATION_MS = 10_000; // ১০ সেকেন্ড
-let timerInterval = null;
-
-// প্লেয়ার উঠলে বা নতুন বিড পড়লে এই ফাংশন কল হবে
-function startOrResetBidTimer(lot) {
-  lot.endsAt = Date.now() + BID_DURATION_MS;
-
-  if (timerInterval) clearInterval(timerInterval);
-
-  timerInterval = setInterval(() => {
-    const remainingMs = lot.endsAt - Date.now();
-    const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
-
-    // UI-তে টাইমার আপডেট করুন (যেমন: 10, 9, 8... 0)
-    updateTimerUI(remainingSec);
-
-    // ১০ সেকেন্ড শেষ হলে
-    if (remainingMs <= 0) {
-      clearInterval(timerInterval);
-      finalizeLot(lot);
-    }
-  }, 200); // প্রতি ২০০ms পরপর চেক করলে টাইমার স্মুথ ও নিখুঁত থাকে
-}
-
-// সময় শেষ হলে লাস্ট বিডারকে প্লেয়ার দেওয়ার ফাংশন
-function finalizeLot(lot) {
-  if (lot.status !== "LIVE") return;
-
-  if (lot.highestBidderId) {
-    lot.status = "SOLD";
-    lot.soldTo = lot.highestBidderId;
-    lot.soldPrice = lot.currentBid;
-    showResultUI(`SOLD to ${lot.highestBidderId} for ৳${lot.currentBid}`);
-  } else {
-    lot.status = "UNSOLD";
-    showResultUI("UNSOLD — কেউ বিড করেনি");
-  }
-}
-
-// নতুন বিড পড়লে টাইমার আবার ১০ সেকেন্ডে রিসেট হবে
-function onNewBid(lot, teamId, amount) {
-  if (lot.status !== "LIVE") return;
-  if (Date.now() >= lot.endsAt) return; // সময় শেষ হয়ে গেলে বিড নেবে না
-  if (lot.passedTeamIds?.includes(teamId)) return; // Skip করা টিম বিড করতে পারবে না
-  if (lot.highestBidderId === teamId) return; // একই টিম পরপর বিড করতে পারবে না
-
-  lot.currentBid = amount;
-  lot.highestBidderId = teamId;
-
-  // নতুন বিড পড়ার সাথে সাথে আবার ১০ সেকেন্ড শুরু
-  startOrResetBidTimer(lot);
+</html>
