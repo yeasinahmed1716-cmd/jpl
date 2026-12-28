@@ -702,4 +702,47 @@
     }
   </script>
 </body>
-</html>
+</html>const BID_DURATION_MS = 10_000;
+
+function canTeamBid(lot, teamId, allTeamIds) {
+  if (lot.status !== "LIVE") return { ok: false, reason: "LOT_CLOSED" };
+  if (Date.now() >= lot.endsAt) return { ok: false, reason: "TIME_UP" };
+  if (lot.passedTeamIds.includes(teamId)) return { ok: false, reason: "SKIPPED" };
+  if (lot.highestBidderId === teamId) return { ok: false, reason: "ALREADY_HIGHEST" };
+  return { ok: true };
+}
+
+function placeBid(lot, teamId, amount, allTeamIds) {
+  const check = canTeamBid(lot, teamId, allTeamIds);
+  if (!check.ok) return check;
+  if (amount <= lot.currentBid) return { ok: false, reason: "BID_TOO_LOW" };
+
+  lot.currentBid = amount;
+  lot.highestBidderId = teamId;
+  // লাস্ট বিডের আগে ১০ সেকেন্ডের নতুন উইন্ডো
+  lot.endsAt = Date.now() + BID_DURATION_MS;
+
+  return { ok: true, lot };
+}
+
+function skipLot(lot, teamId, allTeamIds) {
+  if (lot.status !== "LIVE") return { ok: false, reason: "LOT_CLOSED" };
+  if (!lot.passedTeamIds.includes(teamId)) {
+    lot.passedTeamIds.push(teamId);
+  }
+
+  // হায়েস্ট বিডার ছাড়া বাকি সবাই কি Skip করে ফেলেছে?
+  const remainingBidders = allTeamIds.filter(
+    (id) => id !== lot.highestBidderId && !lot.passedTeamIds.includes(id)
+  );
+
+  if (remainingBidders.length === 0) {
+    if (lot.highestBidderId) {
+      lot.status = "SOLD";
+    } else {
+      lot.status = "UNSOLD";
+    }
+  }
+
+  return { ok: true, lot };
+}
