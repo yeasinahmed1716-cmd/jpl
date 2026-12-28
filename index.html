@@ -15,7 +15,7 @@
       display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
       padding: 14px 20px; background: #0f172a; border-bottom: 1px solid var(--border);
     }
-    .nav-tabs { display: flex; gap: 8px; }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; display: grid; gap: 16px; }
     .panel { display: grid; gap: 16px; }
     .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
@@ -46,7 +46,7 @@
     .btn-red { background: var(--danger); border: none; }
     .btn-blue { background: var(--blue); border: none; }
     .btn-active { outline: 2px solid #38bdf8; background: #1e3a8a; }
-    .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+    .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
     .team-box { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
     .team-box.active { border-color: var(--accent-2); }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -75,6 +75,7 @@
     </div>
     <div class="nav-tabs">
       <button id="tabOwner" class="btn-active" onclick="switchPanel('owner')">👑 Owner Panel</button>
+      <button id="tabTeams" onclick="switchPanel('teams')">🏏 Teams Panel</button>
       <button id="tabAdmin" onclick="requestAdminPanel()">🔒 Admin Panel</button>
     </div>
   </header>
@@ -82,6 +83,14 @@
   <div class="container">
     <div id="errBox" class="err-box hidden"></div>
     <input id="rowPhotoInput" type="file" accept="image/*" class="hidden" onchange="onRowPhotoSelected(event)" />
+
+    <!-- TEAMS PANEL -->
+    <div id="teamsPanel" class="panel hidden">
+      <div class="card">
+        <h3>সব টিম ও স্কোয়াড (Teams Panel)</h3>
+        <div class="teams" id="publicTeamsGrid"></div>
+      </div>
+    </div>
 
     <!-- ADMIN PANEL -->
     <div id="adminPanel" class="panel hidden">
@@ -404,10 +413,12 @@
 
     function switchPanel(panel) {
       if (panel === "admin" && !adminUnlocked) return;
-      document.getElementById("adminPanel").classList.toggle("hidden", panel !== "admin");
       document.getElementById("ownerPanel").classList.toggle("hidden", panel !== "owner");
-      document.getElementById("tabAdmin").classList.toggle("btn-active", panel === "admin");
+      document.getElementById("teamsPanel").classList.toggle("hidden", panel !== "teams");
+      document.getElementById("adminPanel").classList.toggle("hidden", panel !== "admin");
       document.getElementById("tabOwner").classList.toggle("btn-active", panel === "owner");
+      document.getElementById("tabTeams").classList.toggle("btn-active", panel === "teams");
+      document.getElementById("tabAdmin").classList.toggle("btn-active", panel === "admin");
       render();
     }
 
@@ -633,6 +644,23 @@
         document.getElementById("ownerSquadTable").innerHTML = myPlayers.length
           ? myPlayers.map(pl => `<tr><td>${pl.name}</td><td>${pl.role}</td><td>৳${pl.price}</td></tr>`).join("")
           : `<tr><td colspan="3" class="muted">এখনো কোনো প্লেয়ার কেনা হয়নি</td></tr>`;
+
+        document.getElementById("publicTeamsGrid").innerHTML = state.teams.map(t => {
+          const squad = state.players.filter(pl => pl.status === "Sold" && pl.team === t.name);
+          return `
+            <div class="team-box ${t.id === state.highestBidder ? "active" : ""}">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>${t.name}</strong>
+                <span class="${isOwnerUnlocked(t.id) ? "badge-ok" : "badge-lock"}">${isOwnerUnlocked(t.id) ? "Unlocked" : "PIN Locked"}</span>
+              </div>
+              <div class="muted" style="margin-top:6px;">বাকি বাজেট: <strong>৳${t.purse}</strong></div>
+              <div class="muted">প্লেয়ার: ${t.bought} জন</div>
+              <div class="muted" style="margin-top:6px;">
+                ${squad.length ? squad.map(s => `• ${s.name} (৳${s.price})`).join("<br>") : "কোনো প্লেয়ার কেনা হয়নি"}
+              </div>
+            </div>
+          `;
+        }).join("");
 
         document.getElementById("aTeamsGrid").innerHTML = state.teams.map(t => `
           <div class="team-box ${t.id === state.highestBidder ? "active" : ""}">
