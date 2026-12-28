@@ -745,4 +745,54 @@ function skipLot(lot, teamId, allTeamIds) {
   }
 
   return { ok: true, lot };
+}const BID_DURATION_MS = 10_000; // ১০ সেকেন্ড
+let timerInterval = null;
+
+// প্লেয়ার উঠলে বা নতুন বিড পড়লে এই ফাংশন কল হবে
+function startOrResetBidTimer(lot) {
+  lot.endsAt = Date.now() + BID_DURATION_MS;
+
+  if (timerInterval) clearInterval(timerInterval);
+
+  timerInterval = setInterval(() => {
+    const remainingMs = lot.endsAt - Date.now();
+    const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
+
+    // UI-তে টাইমার আপডেট করুন (যেমন: 10, 9, 8... 0)
+    updateTimerUI(remainingSec);
+
+    // ১০ সেকেন্ড শেষ হলে
+    if (remainingMs <= 0) {
+      clearInterval(timerInterval);
+      finalizeLot(lot);
+    }
+  }, 200); // প্রতি ২০০ms পরপর চেক করলে টাইমার স্মুথ ও নিখুঁত থাকে
 }
+
+// সময় শেষ হলে লাস্ট বিডারকে প্লেয়ার দেওয়ার ফাংশন
+function finalizeLot(lot) {
+  if (lot.status !== "LIVE") return;
+
+  if (lot.highestBidderId) {
+    lot.status = "SOLD";
+    lot.soldTo = lot.highestBidderId;
+    lot.soldPrice = lot.currentBid;
+    showResultUI(`SOLD to ${lot.highestBidderId} for ৳${lot.currentBid}`);
+  } else {
+    lot.status = "UNSOLD";
+    showResultUI("UNSOLD — কেউ বিড করেনি");
+  }
+}
+
+// নতুন বিড পড়লে টাইমার আবার ১০ সেকেন্ডে রিসেট হবে
+function onNewBid(lot, teamId, amount) {
+  if (lot.status !== "LIVE") return;
+  if (Date.now() >= lot.endsAt) return; // সময় শেষ হয়ে গেলে বিড নেবে না
+  if (lot.passedTeamIds?.includes(teamId)) return; // Skip করা টিম বিড করতে পারবে না
+  if (lot.highestBidderId === teamId) return; // একই টিম পরপর বিড করতে পারবে না
+
+  lot.currentBid = amount;
+  lot.highestBidderId = teamId;
+
+  // নতুন বিড পড়ার সাথে সাথে আবার ১০ সেকেন্ড শুরু
+  startOrResetBidTimer(lot);
