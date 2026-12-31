@@ -83,14 +83,35 @@ let cloudError = "";
 function normalizeState(raw) {
   const s = raw || structuredClone(defaultState);
   s.settings = { ...defaultState.settings, ...(s.settings || {}) };
+  s.settings.adminEmail = String(s.settings.adminEmail || "admin@jpl.com").trim();
+  s.settings.adminPass = String(s.settings.adminPass || "admin123").trim();
   s.settings.bidSteps = Array.isArray(s.settings.bidSteps) && s.settings.bidSteps.length ? s.settings.bidSteps : [10, 20, 50];
-  s.categories = s.categories || [];
-  s.teams = (s.teams || []).map(t => ({ ...t, squad: t.squad || [] }));
-  s.players = s.players || [];
-  s.history = s.history || [];
-  s.auction = s.auction || structuredClone(defaultState.auction);
-  s.auction.passedTeamIds = s.auction.passedTeamIds || [];
-  s.auction.bidHistory = s.auction.bidHistory || [];
+  s.categories = Array.isArray(s.categories) ? s.categories : [...defaultState.categories];
+
+  const rawTeams = Array.isArray(s.teams) ? s.teams : Object.values(s.teams || {});
+  s.teams = (rawTeams.length ? rawTeams : defaultState.teams).map((t, idx) => {
+    const fallback = defaultState.teams[idx] || { id: "t" + (idx + 1), name: "TEAM " + (idx + 1), pin: String(idx + 1).repeat(4), budget: 2000, startingBudget: 2000 };
+    const squadRaw = Array.isArray(t.squad) ? t.squad : Object.values(t.squad || {});
+    return {
+      ...fallback,
+      ...t,
+      id: String(t.id || fallback.id),
+      name: String(t.name || fallback.name),
+      pin: String(t.pin || fallback.pin).trim(),
+      budget: Number(t.budget ?? fallback.budget),
+      squad: squadRaw
+    };
+  });
+
+  const rawPlayers = Array.isArray(s.players) ? s.players : Object.values(s.players || {});
+  s.players = rawPlayers;
+
+  const rawHistory = Array.isArray(s.history) ? s.history : Object.values(s.history || {});
+  s.history = rawHistory;
+
+  s.auction = { ...defaultState.auction, ...(s.auction || {}) };
+  s.auction.passedTeamIds = Array.isArray(s.auction.passedTeamIds) ? s.auction.passedTeamIds : Object.values(s.auction.passedTeamIds || {});
+  s.auction.bidHistory = Array.isArray(s.auction.bidHistory) ? s.auction.bidHistory : Object.values(s.auction.bidHistory || {});
   return s;
 }
 
@@ -116,8 +137,8 @@ stateRef.on("value", (snap) => {
 
 function saveState() { stateRef.set(state); }
 function cur() { return state.settings.currency; }
-function getTeam(id) { return state.teams.find(t => t.id === id); }
-function getPlayer(id) { return state.players.find(p => p.id === id); }
+function getTeam(id) { return state.teams.find(t => String(t.id) === String(id)); }
+function getPlayer(id) { return state.players.find(p => String(p.id) === String(id)); }
 
 // ===================== 3. IMAGE COMPRESS & UPLOAD =====================
 function compressImage(file) {
@@ -146,7 +167,44 @@ function compressImage(file) {
   });
 }
 
-// ===================== 4. AUCTION LOGIC (10 / 20 / 50 + SKIP) =====================
+// ===================== 4. AUTH (ADMIN & TEAM) =====================
+function loginAdmin(e) {
+  e.preventDefault();
+  const email = String(document.getElementById("login-email").value || "").trim();
+  const pass = String(document.getElementById("login-pass").value || "").trim();
+  if (email === state.settings.adminEmail && pass === state.settings.adminPass) {
+    user = { role: "ADMIN" };
+    activeTab = "admin";
+    render();
+  } else {
+    alert("Invalid Admin Email or Password! (Default: admin@jpl.com / admin123)");
+  }
+}
+
+function loginTeam(e) {
+  e.preventDefault();
+  const teamId = String(document.getElementById("login-team").value || "").trim();
+  const pin = String(document.getElementById("login-pin").value || "").trim();
+  const t = state.teams.find(item => String(item.id) === teamId || String(item.name) === teamId);
+
+  if (!t) {
+    alert("Team খুঁজে পাওয়া যায়নি। পেজ রিলোড দিন।");
+    return;
+  }
+
+  const expectedPin = String(t.pin || "").trim();
+  if (expectedPin === pin) {
+    user = { role: "TEAM", teamId: t.id };
+    activeTab = "live";
+    render();
+  } else {
+    alert(`Wrong Team PIN! (${t.name}-এর PIN চেক করুন)`);
+  }
+}
+
+function logout() { user = null; render(); }
+
+// ===================== 5. AUCTION LOGIC (10 / 20 / 50 + SKIP) =====================
 function finalizeLot() {
   if (state.auction.status !== "LIVE" && state.auction.status !== "PAUSED") return;
   const p = getPlayer(state.auction.currentPlayerId);
@@ -200,35 +258,6 @@ function finalizeLot() {
   saveState();
 }
 
-function loginAdmin(e) {
-  e.preventDefault();
-  const email = document.getElementById("login-email").value.trim();
-  const pass = document.getElementById("login-pass").value.trim();
-  if (email === state.settings.adminEmail && pass === state.settings.adminPass) {
-    user = { role: "ADMIN" };
-    activeTab = "admin";
-    render();
-  } else {
-    alert("Invalid Admin Email or Password! (Default: admin@jpl.com / admin123)");
-  }
-}
-
-function loginTeam(e) {
-  e.preventDefault();
-  const teamId = document.getElementById("login-team").value;
-  const pin = document.getElementById("login-pin").value.trim();
-  const t = getTeam(teamId);
-  if (t && t.pin === pin) {
-    user = { role: "TEAM", teamId };
-    activeTab = "live";
-    render();
-  } else {
-    alert("Wrong Team PIN!");
-  }
-}
-
-function logout() { user = null; render(); }
-
 function startPlayerAuction(playerId) {
   const p = getPlayer(playerId);
   if (!p || p.status === "SOLD") return;
@@ -264,11 +293,9 @@ function placeBid(teamId, stepAmount) {
   if (user.role === "TEAM" && user.teamId !== teamId) return alert("You can only bid for your own team!");
   if (state.auction.highestBidderId === teamId) return alert("Already highest bidder!");
 
+  const hadLeader = Boolean(state.auction.highestBidderId);
   const inc = Number(stepAmount) || 10;
-  // প্রথম বিডে basePrice থেকেই শুরু হবে, এরপর +10 / +20 / +50 বাড়বে
-  const nextBid = state.auction.highestBidderId
-    ? Number(state.auction.currentBid) + inc
-    : Number(p.basePrice);
+  const nextBid = hadLeader ? Number(state.auction.currentBid) + inc : Number(p.basePrice);
 
   if (t.budget < nextBid) return alert(`${t.name} does not have enough budget (${cur()}${t.budget})!`);
 
@@ -278,7 +305,7 @@ function placeBid(teamId, stepAmount) {
     teamId,
     teamName: t.name,
     amount: nextBid,
-    step: state.auction.highestBidderId ? `+${cur()}${inc}` : "BASE",
+    step: hadLeader ? `+${cur()}${inc}` : "BASE",
     time: new Date().toLocaleTimeString()
   });
   saveState();
@@ -326,7 +353,7 @@ function markUnsold() {
   finalizeLot();
 }
 
-// ===================== 5. ADMIN CRUD =====================
+// ===================== 6. ADMIN CRUD =====================
 function updateTeam(id) {
   const t = getTeam(id);
   t.name = document.getElementById(`tname-${id}`).value.trim() || t.name;
@@ -399,7 +426,7 @@ function resetAllData() {
   stateRef.set(defaultState);
 }
 
-// ===================== 6. RENDER VIEWS =====================
+// ===================== 7. RENDER VIEWS =====================
 function renderLogin() {
   const banner = cloudError
     ? `<div class="mb-4 p-2.5 rounded-lg bg-red-500/20 border border-red-500/50 text-red-300 text-xs">Firebase Error: ${cloudError}</div>`
@@ -438,11 +465,12 @@ function renderHeader() {
     { id: "squads", label: "Team Squads" },
     { id: "history", label: "History" }
   ];
+  const roleLabel = user.role === "ADMIN" ? "ADMIN" : (getTeam(user.teamId)?.name || "TEAM");
   return `
     <header class="glass rounded-2xl p-3 sm:p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <div class="text-lg sm:text-xl font-black text-amber-400">${state.settings.leagueName}</div>
-        <div class="text-xs text-gray-400">${cloudReady ? '<span class="text-emerald-400 font-bold">● LIVE</span>' : '<span class="text-amber-400 font-bold">● SYNCING</span>'} • Steps: ${state.settings.bidSteps.map(s => '+' + cur() + s).join(' / ')} • Skip On</div>
+        <div class="text-xs text-gray-400">${cloudReady ? '<span class="text-emerald-400 font-bold">● LIVE</span>' : '<span class="text-amber-400 font-bold">● SYNCING</span>'} • Logged in: <strong class="text-white">${roleLabel}</strong> • Steps: ${state.settings.bidSteps.map(s => '+' + cur() + s).join(' / ')}</div>
       </div>
       <div class="flex flex-wrap gap-2">
         ${tabs.map(t => `<button onclick="activeTab='${t.id}'; render();" class="btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold ${activeTab === t.id ? 'bg-amber-500 text-gray-950' : 'bg-gray-800 hover:bg-gray-700'}">${t.label}</button>`).join("")}
@@ -455,7 +483,6 @@ function renderLiveScreen() {
   const p = getPlayer(state.auction.currentPlayerId);
   const leader = getTeam(state.auction.highestBidderId);
   const steps = state.settings.bidSteps || [10, 20, 50];
-
   return `
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 space-y-4">
@@ -692,21 +719,4 @@ function render() {
 }
 </script>
 </body>
-</html>function loginTeam(e) {
-  e.preventDefault();
-  const teamId = String(document.getElementById("login-team").value || "").trim();
-  const pin = String(document.getElementById("login-pin").value || "").trim();
-  const t = state.teams.find(item => String(item.id) === teamId || String(item.name) === teamId);
-
-  if (!t) {
-    alert("Team list লোড হয়নি। Ctrl + Shift + R দিয়ে রিলোড দিন।");
-    return;
-  }
-  if (String(t.pin || "").trim() === pin) {
-    user = { role: "TEAM", teamId: t.id };
-    activeTab = "live";
-    render();
-  } else {
-    alert(`Wrong Team PIN! (${t.name} এর PIN চেক করুন)`);
-  }
-}
+</html>
