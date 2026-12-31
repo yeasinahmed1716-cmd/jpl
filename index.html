@@ -23,15 +23,16 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <script>
-// ===================== 1. FIREBASE CONFIG (এখানে আপনার তথ্য বসান) =====================
+// ===================== 1. FIREBASE CONFIG (আপনার তথ্য বসানো হয়েছে) =====================
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-  projectId: "YOUR_PROJECT",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyConN8jvoppkIqs4NyJjTGFORoJJ9QZo44",
+  authDomain: "jankhali.firebaseapp.com",
+  databaseURL: "https://jankhali-default-rtdb.firebaseio.com",
+  projectId: "jankhali",
+  storageBucket: "jankhali.firebasestorage.app",
+  messagingSenderId: "56261160906",
+  appId: "1:56261160906:web:b42cffae583ff52bec2933",
+  measurementId: "G-5H0KRGNZWN"
 };
 
 firebase.initializeApp(firebaseConfig);
@@ -103,7 +104,7 @@ stateRef.on("value", (snap) => {
     <div class="text-center py-20 text-red-400 p-4">
       <div class="text-xl font-bold">Firebase Connection Error!</div>
       <div class="text-sm mt-2">${err.message}</div>
-      <div class="text-xs text-gray-400 mt-2">আপনার firebaseConfig এবং Realtime Database Rules (test mode) চেক করুন।</div>
+      <div class="text-xs text-gray-400 mt-2">Firebase → Build → Realtime Database চালু আছে কি না এবং Rules-এ .read/.write: true আছে কি না চেক করুন।</div>
     </div>`;
 });
 
@@ -725,3 +726,4 @@ function render() {
 }
 </script>
 </body>
+</html>
