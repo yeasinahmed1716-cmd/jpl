@@ -770,3 +770,190 @@ render();
 </body>
 </html>
 </html>
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>JPL Live Auction</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 12px; }
+    .container { max-width: 720px; margin: 0 auto; }
+    .card { background: #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 14px; border: 1px solid #334155; }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .badge { display: inline-block; background: #ef4444; color: #fff; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+    .price { font-size: 38px; font-weight: 800; color: #22c55e; margin: 8px 0; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select, button { padding: 11px 14px; border-radius: 10px; border: none; font-size: 15px; }
+    input, select { background: #0f172a; color: #fff; border: 1px solid #475569; flex: 1; min-width: 120px; }
+    button { background: #3b82f6; color: #fff; font-weight: 700; cursor: pointer; }
+    button:hover { opacity: 0.9; }
+    button.bid-btn { background: #22c55e; color: #052e16; font-size: 17px; flex: 1; }
+    button.danger { background: #ef4444; }
+    .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .team-box { background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
+    .muted { color: #94a3b8; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+      <h2>🏏 JPL Live Auction</h2>
+      <span class="badge" id="statusBadge">● LIVE</span>
+    </div>
+
+    <!-- বর্তমান প্লেয়ার ও বিডিং কার্ড -->
+    <div class="card">
+      <div class="muted">বর্তমান প্লেয়ার</div>
+      <h1 id="playerName">লোড হচ্ছে...</h1>
+      <div class="muted">সর্বোচ্চ বিড (<span id="highestBidder">কেউ না</span>)</div>
+      <div class="price">৳ <span id="currentBid">0</span></div>
+
+      <div class="row" style="margin-top: 12px;">
+        <select id="myTeam">
+          <option value="Team AI">Team AI</option>
+          <option value="Jankhali Warriors">Jankhali Warriors</option>
+          <option value="Unique Riders">Unique Riders</option>
+          <option value="শাঁখারীকাঠী সুপার স্টার">শাঁখারীকাঠী সুপার স্টার</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top: 10px;">
+        <button class="bid-btn" onclick="placeBid(100)">+100 বিড</button>
+        <button class="bid-btn" onclick="placeBid(200)">+200 বিড</button>
+        <button class="bid-btn" onclick="placeBid(500)">+500 বিড</button>
+      </div>
+    </div>
+
+    <!-- টিম বাজেট / পার্স -->
+    <div class="card">
+      <h3>টিম বাজেট</h3>
+      <div class="team-grid" id="teamGrid"></div>
+    </div>
+
+    <!-- অ্যাডমিন কন্ট্রোল (পরবর্তী প্লেয়ার / বিক্রি) -->
+    <div class="card">
+      <h3>অ্যাডমিন কন্ট্রোল</h3>
+      <div class="row" style="margin-bottom: 8px;">
+        <input id="newPlayer" placeholder="নতুন প্লেয়ারের নাম" />
+        <input id="basePrice" type="number" placeholder="Base Price" value="500" style="max-width: 120px;" />
+        <button onclick="setNextPlayer()">শুরু করুন</button>
+      </div>
+      <div class="row">
+        <button onclick="markSold()" style="background:#f59e0b; color:#0f172a; flex:1;">SOLD (বিক্রি)</button>
+        <button onclick="markUnsold()" class="danger" style="flex:1;">UNSOLD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    // এখানে আপনার Firebase Config বসান
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "YOUR_APP_ID"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const auctionRef = db.ref("jpl_auction");
+
+    let currentState = null;
+
+    // ডিফল্ট ডাটা যদি ডাটাবেস খালি থাকে
+    auctionRef.once("value", (snap) => {
+      if (!snap.exists()) {
+        auctionRef.set({
+          playerName: "অকশন শুরু হয়নি",
+          currentBid: 500,
+          highestBidder: "কেউ না",
+          teams: {
+            "Team AI": 10000,
+            "Jankhali Warriors": 10000,
+            "Unique Riders": 10000,
+            "শাঁখারীকাঠী সুপার স্টার": 10000
+          }
+        });
+      }
+    });
+
+    // রিয়েল-টাইম আপডেট লিসেনার (সব ফোনে একসাথে বদলাবে)
+    auctionRef.on("value", (snap) => {
+      const data = snap.val();
+      if (!data) return;
+      currentState = data;
+
+      document.getElementById("playerName").innerText = data.playerName;
+      document.getElementById("currentBid").innerText = data.currentBid;
+      document.getElementById("highestBidder").innerText = data.highestBidder;
+
+      const grid = document.getElementById("teamGrid");
+      grid.innerHTML = "";
+      Object.entries(data.teams || {}).forEach(([name, purse]) => {
+        grid.innerHTML += `
+          <div class="team-box">
+            <div style="font-weight:700;">${name}</div>
+            <div class="muted">বাকি: ৳ ${purse}</div>
+          </div>`;
+      });
+    });
+
+    function placeBid(inc) {
+      if (!currentState) return;
+      const team = document.getElementById("myTeam").value;
+      const nextBid = Number(currentState.currentBid) + inc;
+      const teamPurse = currentState.teams[team] || 0;
+
+      if (nextBid > teamPurse) {
+        alert(`${team}-এর কাছে পর্যাপ্ত বাজেট নেই!`);
+        return;
+      }
+
+      auctionRef.update({
+        currentBid: nextBid,
+        highestBidder: team
+      });
+    }
+
+    function setNextPlayer() {
+      const name = document.getElementById("newPlayer").value.trim();
+      const base = Number(document.getElementById("basePrice").value) || 500;
+      if (!name) return alert("প্লেয়ারের নাম লিখুন");
+
+      auctionRef.update({
+        playerName: name,
+        currentBid: base,
+        highestBidder: "কেউ না"
+      });
+      document.getElementById("newPlayer").value = "";
+    }
+
+    function markSold() {
+      if (!currentState || currentState.highestBidder === "কেউ না") return;
+      const winner = currentState.highestBidder;
+      const newPurse = (currentState.teams[winner] || 0) - Number(currentState.currentBid);
+
+      auctionRef.child("teams/" + winner).set(newPurse);
+      auctionRef.update({
+        playerName: currentState.playerName + " (SOLD → " + winner + ")"
+      });
+    }
+
+    function markUnsold() {
+      if (!currentState) return;
+      auctionRef.update({
+        playerName: currentState.playerName + " (UNSOLD)",
+        highestBidder: "কেউ না"
+      });
+    }
+  </script>
+</body>
+</html>
