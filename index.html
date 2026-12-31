@@ -692,4 +692,21 @@ function render() {
 }
 </script>
 </body>
-</html>
+</html>function loginTeam(e) {
+  e.preventDefault();
+  const teamId = String(document.getElementById("login-team").value || "").trim();
+  const pin = String(document.getElementById("login-pin").value || "").trim();
+  const t = state.teams.find(item => String(item.id) === teamId || String(item.name) === teamId);
+
+  if (!t) {
+    alert("Team list লোড হয়নি। Ctrl + Shift + R দিয়ে রিলোড দিন।");
+    return;
+  }
+  if (String(t.pin || "").trim() === pin) {
+    user = { role: "TEAM", teamId: t.id };
+    activeTab = "live";
+    render();
+  } else {
+    alert(`Wrong Team PIN! (${t.name} এর PIN চেক করুন)`);
+  }
+}
