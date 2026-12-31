@@ -203,9 +203,9 @@
           <!-- TEAM BID CONTROLS -->
           <div id="teamControls" style="display:none;">
             <div class="row-btns">
-              <button class="btn btn-green" onclick="placeBid(100)">+ ৳100 Bid</button>
-              <button class="btn btn-green" onclick="placeBid(200)">+ ৳200 Bid</button>
-              <button class="btn btn-blue" onclick="placeBid(500)">+ ৳500 Bid</button>
+              <button class="btn btn-green" onclick="placeBid(10)">+ ৳10 Bid</button>
+              <button class="btn btn-green" onclick="placeBid(20)">+ ৳20 Bid</button>
+              <button class="btn btn-blue" onclick="placeBid(50)">+ ৳50 Bid</button>
             </div>
             <p style="font-size:12px; color:var(--muted); margin-top:8px; text-align:center;">
               নতুন বিড পড়লে কল কাউন্ট স্বয়ংক্রিয়ভাবে ০-তে রিসেট হবে।
@@ -381,7 +381,6 @@
       return;
     }
 
-    // Match by selected team OR by email across all teams (prevents dropdown mismatch bugs)
     const team = state.teams.find(t =>
       (t.id === selectedId && t.email.trim().toLowerCase() === email && t.pass.trim() === pass) ||
       (t.email.trim().toLowerCase() === email && t.pass.trim() === pass)
@@ -425,7 +424,9 @@
     if (!player || player.status !== 'pending') return alert('No active player for bidding!');
 
     const team = state.teams.find(t => t.id === currentUser.teamId);
-    const nextBid = state.auction.highestBidderId ? state.auction.currentBid + increment : player.base;
+    const nextBid = state.auction.highestBidderId
+      ? state.auction.currentBid + increment
+      : player.base;
 
     if (team.budget < nextBid) {
       return alert(`Insufficient budget! Your remaining budget is ৳${team.budget}`);
@@ -433,7 +434,7 @@
 
     state.auction.currentBid = nextBid;
     state.auction.highestBidderId = team.id;
-    state.auction.callCount = 0; // Reset call count on every new bid
+    state.auction.callCount = 0; // নতুন বিড পড়লে কল কাউন্ট ০
     saveState();
   }
 
@@ -547,7 +548,6 @@
       document.getElementById('userBadge').textContent = t ? `Logged in as: ${t.name} (Budget: ৳${t.budget})` : '';
     }
 
-    // Active Player Stage
     const player = getActivePlayer();
     const bidder = state.teams.find(t => t.id === state.auction.highestBidderId);
 
@@ -567,17 +567,14 @@
       tag.textContent = 'LIVE BIDDING'; tag.className = 'tag tag-live';
     }
 
-    // Call pills
     for (let i = 1; i <= 3; i++) {
       document.getElementById(`call${i}Pill`).className =
         'call-pill' + (state.auction.callCount >= i ? ' active' : '');
     }
 
-    // SOLD button only active after Call 3
     const soldBtn = document.getElementById('soldBtn');
     soldBtn.disabled = !(state.auction.callCount >= 3 && player && player.status === 'pending' && bidder);
 
-    // Teams list
     document.getElementById('teamsList').innerHTML = state.teams.map(t => `
       <div class="team-item">
         <div>
@@ -588,7 +585,6 @@
       </div>
     `).join('');
 
-    // Players table
     document.getElementById('playersTable').innerHTML = state.players.map(p => {
       let badge = '<span class="tag tag-live">Pending</span>';
       if (p.status === 'sold') badge = `<span class="tag tag-sold">${p.soldTo}</span>`;
