@@ -725,4 +725,411 @@ function render() {
 }
 </script>
 </body>
+</html>HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JANKHALI PREMIER LEAGUE — Live Auction (Skip Mode)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #070b14; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; }
+    .glass { background: rgba(17, 24, 39, 0.92); border: 1px solid rgba(55, 65, 81, 0.6); }
+    .btn { transition: transform .08s ease, opacity .15s ease; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  </style>
+</head>
+<body class="min-h-screen">
+<div id="app" class="max-w-7xl mx-auto p-3 sm:p-5">
+  <div class="text-center py-20 text-gray-400 font-bold">Connecting to Live Auction Server...</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyConN8jvoppkIqs4NyJjTGFORoJJ9QZo44",
+  authDomain: "jankhali.firebaseapp.com",
+  databaseURL: "https://jankhali-default-rtdb.firebaseio.com",
+  projectId: "jankhali",
+  storageBucket: "jankhali.firebasestorage.app",
+  messagingSenderId: "56261160906",
+  appId: "1:56261160906:web:b42cffae583ff52bec2933",
+  measurementId: "G-5H0KRGNZWN"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const stateRef = db.ref("jpl_auction_live_v1");
+
+const defaultState = {
+  settings: {
+    leagueName: "JANKHALI PREMIER LEAGUE",
+    subtitle: "PLAYER AUCTION",
+    currency: "৳",
+    startingBudget: 2000,
+    bidIncrement: 50,
+    adminEmail: "admin@jpl.com",
+    adminPass: "admin123"
+  },
+  categories: ["Category A", "Category B", "Category C"],
+  teams: [
+    { id: "t1", name: "TEAM 1", pin: "1111", budget: 2000, startingBudget: 2000, logo: "", squad: [] },
+    { id: "t2", name: "TEAM 2", pin: "2222", budget: 2000, startingBudget: 2000, logo: "", squad: [] },
+    { id: "t3", name: "TEAM 3", pin: "3333", budget: 2000, startingBudget: 2000, logo: "", squad: [] },
+    { id: "t4", name: "TEAM 4", pin: "4444", budget: 2000, startingBudget: 2000, logo: "", squad: [] }
+  ],
+  players: [
+    { id: "p1", name: "Rahim (Sample)", category: "Category A", basePrice: 200, photo: "", status: "PENDING" },
+    { id: "p2", name: "Karim (Sample)", category: "Category B", basePrice: 150, photo: "", status: "PENDING" },
+    { id: "p3", name: "Tamim (Sample)", category: "Category A", basePrice: 200, photo: "", status: "PENDING" }
+  ],
+  auction: {
+    status: "IDLE",
+    currentPlayerId: null,
+    currentBid: 0,
+    highestBidderId: null,
+    passedTeamIds: [],
+    bidHistory: []
+  },
+  history: []
+};
+
+let state = structuredClone(defaultState);
+let user = null;
+let activeTab = "live";
+let historyFilter = { status: "ALL", team: "ALL", search: "" };
+let selectedSquadTeamId = "t1";
+let cloudReady = false;
+let cloudError = "";
+
+function normalizeState(raw) {
+  const s = raw || structuredClone(defaultState);
+  s.categories = s.categories || [];
+  s.teams = (s.teams || []).map(t => ({ ...t, squad: t.squad || [] }));
+  s.players = s.players || [];
+  s.history = s.history || [];
+  s.auction = s.auction || structuredClone(defaultState.auction);
+  s.auction.passedTeamIds = s.auction.passedTeamIds || [];
+  s.auction.bidHistory = s.auction.bidHistory || [];
+  return s;
+}
+
+const fallbackTimer = setTimeout(() => {
+  if (!cloudReady) render();
+}, 2500);
+
+stateRef.on("value", (snap) => {
+  clearTimeout(fallbackTimer);
+  cloudReady = true;
+  cloudError = "";
+  if (!snap.exists()) {
+    stateRef.set(defaultState);
+    return;
+  }
+  state = normalizeState(snap.val());
+  render();
+}, (err) => {
+  clearTimeout(fallbackTimer);
+  cloudError = err.message || "Firebase read failed";
+  render();
+});
+
+function saveState() { stateRef.set(state); }
+function cur() { return state.settings.currency; }
+function getTeam(id) { return state.teams.find(t => t.id === id); }
+function getPlayer(id) { return state.players.find(p => p.id === id); }
+
+function finalizeLot() {
+  if (state.auction.status !== "LIVE" && state.auction.status !== "PAUSED") return;
+  const p = getPlayer(state.auction.currentPlayerId);
+  if (!p || p.status === "SOLD") return;
+
+  const winner = getTeam(state.auction.highestBidderId);
+  if (winner) {
+    winner.budget -= state.auction.currentBid;
+    winner.squad.push({ playerId: p.id, name: p.name, category: p.category, price: state.auction.currentBid, time: new Date().toLocaleString() });
+    p.status = "SOLD";
+    p.soldPrice = state.auction.currentBid;
+    p.soldTo = winner.id;
+    state.history.unshift({ playerName: p.name, category: p.category, basePrice: p.basePrice, soldPrice: state.auction.currentBid, teamId: winner.id, teamName: winner.name, status: "SOLD", dateTime: new Date().toLocaleString() });
+  } else {
+    p.status = "UNSOLD";
+    state.history.unshift({ playerName: p.name, category: p.category, basePrice: p.basePrice, soldPrice: 0, teamId: "", teamName: "—", status: "UNSOLD", dateTime: new Date().toLocaleString() });
+  }
+  state.auction = { status: "IDLE", currentPlayerId: null, currentBid: 0, highestBidderId: null, passedTeamIds: [], bidHistory: [] };
+  saveState();
+}
+
+function loginAdmin(e) {
+  e.preventDefault();
+  const email = document.getElementById("login-email").value.trim();
+  const pass = document.getElementById("login-pass").value.trim();
+  if (email === state.settings.adminEmail && pass === state.settings.adminPass) { user = { role: "ADMIN" }; activeTab = "admin"; render(); }
+  else alert("Invalid Admin Email or Password!");
+}
+
+function loginTeam(e) {
+  e.preventDefault();
+  const teamId = document.getElementById("login-team").value;
+  const pin = document.getElementById("login-pin").value.trim();
+  const t = getTeam(teamId);
+  if (t && t.pin === pin) { user = { role: "TEAM", teamId }; activeTab = "live"; render(); }
+  else alert("Wrong Team PIN!");
+}
+
+function logout() { user = null; render(); }
+
+function startPlayerAuction(playerId) {
+  const p = getPlayer(playerId);
+  if (!p || p.status === "SOLD") return;
+  state.auction = { status: "LIVE", currentPlayerId: p.id, currentBid: Number(p.basePrice), highestBidderId: null, passedTeamIds: [], bidHistory: [] };
+  activeTab = "live";
+  saveState();
+}
+
+function nextPendingPlayer() {
+  const next = state.players.find(p => p.status === "PENDING");
+  if (!next) return alert("No PENDING players left!");
+  startPlayerAuction(next.id);
+}
+
+function togglePause() { state.auction.status = state.auction.status === "LIVE" ? "PAUSED" : "LIVE"; saveState(); }
+
+function placeBid(teamId) {
+  if (state.auction.status !== "LIVE" || state.auction.passedTeamIds.includes(teamId)) return;
+  const p = getPlayer(state.auction.currentPlayerId);
+  const t = getTeam(teamId);
+  if (!p || !t || (user.role === "TEAM" && user.teamId !== teamId) || state.auction.highestBidderId === teamId) return;
+  const nextBid = state.auction.highestBidderId ? Number(state.auction.currentBid) + Number(state.settings.bidIncrement) : Number(p.basePrice);
+  if (t.budget < nextBid) return alert("Not enough budget!");
+  state.auction.currentBid = nextBid;
+  state.auction.highestBidderId = teamId;
+  state.auction.bidHistory.unshift({ teamId, teamName: t.name, amount: nextBid, time: new Date().toLocaleTimeString() });
+  saveState();
+}
+
+function skipLot(teamId) {
+  if (state.auction.status !== "LIVE" || (user.role === "TEAM" && user.teamId !== teamId) || state.auction.highestBidderId === teamId) return;
+  if (!state.auction.passedTeamIds.includes(teamId)) {
+    state.auction.passedTeamIds.push(teamId);
+    const t = getTeam(teamId);
+    state.auction.bidHistory.unshift({ teamId, teamName: t.name, amount: "SKIPPED", time: new Date().toLocaleTimeString() });
+  }
+  const remainingActive = state.teams.filter(t => t.id !== state.auction.highestBidderId && !state.auction.passedTeamIds.includes(t.id));
+  if (remainingActive.length === 0) { finalizeLot(); return; }
+  saveState();
+}
+
+function markSold() {
+  const p = getPlayer(state.auction.currentPlayerId);
+  const winner = getTeam(state.auction.highestBidderId);
+  if (!p || !winner || !confirm(`Confirm SOLD: ${p.name} → ${winner.name}?`)) return;
+  finalizeLot();
+}
+
+function markUnsold() {
+  const p = getPlayer(state.auction.currentPlayerId);
+  if (!p || !confirm(`Mark ${p.name} as UNSOLD?`)) return;
+  state.auction.highestBidderId = null;
+  finalizeLot();
+}
+
+function updateTeam(id) {
+  const t = getTeam(id);
+  t.name = document.getElementById(`tname-${id}`).value.trim() || t.name;
+  t.pin = document.getElementById(`tpin-${id}`).value.trim() || t.pin;
+  const b = Number(document.getElementById(`tbudget-${id}`).value);
+  if (!isNaN(b) && b >= 0) t.budget = b;
+  saveState();
+}
+
+function addCategory() {
+  const val = document.getElementById("new-cat").value.trim();
+  if (val && !state.categories.includes(val)) { state.categories.push(val); saveState(); }
+}
+
+function addPlayer(e) {
+  e.preventDefault();
+  const name = document.getElementById("p-name").value.trim();
+  if (!name) return;
+  state.players.push({ id: "p_" + Date.now(), name, category: document.getElementById("p-cat").value, basePrice: Number(document.getElementById("p-base").value) || 100, photo: document.getElementById("p-photo").value.trim(), status: "PENDING" });
+  saveState();
+}
+
+function deletePlayer(id) { if (confirm("Delete this player?")) { state.players = state.players.filter(p => p.id !== id); saveState(); } }
+function updateSettings() {
+  state.settings.leagueName = document.getElementById("set-league").value.trim() || state.settings.leagueName;
+  const inc = Number(document.getElementById("set-inc").value);
+  if (inc > 0) state.settings.bidIncrement = inc;
+  saveState();
+}
+function resetAllData() { if (confirm("Reset EVERYTHING?")) stateRef.set(defaultState); }
+
+function renderLogin() {
+  const banner = cloudError
+    ? `<div class="mb-4 p-2.5 rounded-lg bg-red-500/20 border border-red-500/50 text-red-300 text-xs">Firebase Error: ${cloudError}</div>`
+    : (!cloudReady ? `<div class="mb-4 p-2.5 rounded-lg bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs">Offline/Connecting mode — Rules চেক করুন</div>` : '');
+  return `
+    <div class="min-h-[85vh] flex items-center justify-center p-4">
+      <div class="glass rounded-2xl p-6 w-full max-w-md shadow-2xl">
+        ${banner}
+        <div class="text-center mb-6">
+          <div class="text-xs tracking-widest text-amber-400 font-bold uppercase">${state.settings.subtitle}</div>
+          <h1 class="text-2xl font-black text-white mt-1">${state.settings.leagueName}</h1>
+        </div>
+        <form onsubmit="loginAdmin(event)" class="space-y-3 border-b border-gray-800 pb-5 mb-5">
+          <input id="login-email" type="email" placeholder="admin@jpl.com" required class="w-full px-3 py-2.5 rounded-lg bg-gray-950 border border-gray-700 text-sm" />
+          <input id="login-pass" type="password" placeholder="admin123" required class="w-full px-3 py-2.5 rounded-lg bg-gray-950 border border-gray-700 text-sm" />
+          <button type="submit" class="btn w-full py-2.5 rounded-lg bg-blue-600 font-bold text-sm">Login as Admin</button>
+        </form>
+        <form onsubmit="loginTeam(event)" class="space-y-3">
+          <select id="login-team" class="w-full px-3 py-2.5 rounded-lg bg-gray-950 border border-gray-700 text-sm">
+            ${state.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join("")}
+          </select>
+          <input id="login-pin" type="password" placeholder="PIN: 1111 / 2222 / 3333 / 4444" required class="w-full px-3 py-2.5 rounded-lg bg-gray-950 border border-gray-700 text-sm" />
+          <button type="submit" class="btn w-full py-2.5 rounded-lg bg-emerald-600 font-bold text-sm">Login as Team</button>
+        </form>
+      </div>
+    </div>`;
+}
+
+function renderHeader() {
+  const tabs = [{ id: "live", label: "Live Auction" }, ...(user.role === "ADMIN" ? [{ id: "admin", label: "Admin Panel" }] : []), { id: "squads", label: "Team Squads" }, { id: "history", label: "History" }];
+  return `
+    <header class="glass rounded-2xl p-3 sm:p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="text-lg sm:text-xl font-black text-amber-400">${state.settings.leagueName}</div>
+        <div class="text-xs text-gray-400">${cloudReady ? '<span class="text-emerald-400 font-bold">● LIVE</span>' : '<span class="text-amber-400 font-bold">● SYNCING</span>'} • Skip On</div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        ${tabs.map(t => `<button onclick="activeTab='${t.id}'; render();" class="btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold ${activeTab === t.id ? 'bg-amber-500 text-gray-950' : 'bg-gray-800'}">${t.label}</button>`).join("")}
+        <button onclick="logout()" class="btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-red-600/80">Logout</button>
+      </div>
+    </header>`;
+}
+
+function renderLiveScreen() {
+  const p = getPlayer(state.auction.currentPlayerId);
+  const leader = getTeam(state.auction.highestBidderId);
+  const nextBid = p ? (leader ? state.auction.currentBid + state.settings.bidIncrement : p.basePrice) : 0;
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 space-y-4">
+        <div class="glass rounded-2xl p-5 sm:p-6">
+          <div class="flex justify-between mb-4">
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400">${state.auction.status}</span>
+            <span class="text-xs text-gray-400 font-bold">Skipped: ${state.auction.passedTeamIds.length}/${state.teams.length}</span>
+          </div>
+          ${p ? `
+            <div class="flex flex-col sm:flex-row items-center gap-6">
+              <div class="w-36 h-36 rounded-2xl bg-gray-900 border border-gray-700 overflow-hidden flex items-center justify-center shrink-0">
+                ${p.photo ? `<img src="${p.photo}" class="w-full h-full object-cover" />` : `<span class="text-5xl">🏏</span>`}
+              </div>
+              <div class="flex-1 text-center sm:text-left">
+                <div class="text-xs text-blue-400 font-bold">${p.category}</div>
+                <h2 class="text-3xl font-black text-white">${p.name}</h2>
+                <div class="text-gray-400 text-sm">Base: ${cur()}${p.basePrice}</div>
+                <div class="mt-4 p-4 rounded-xl bg-gray-950 border border-gray-800 flex justify-between items-center">
+                  <div><div class="text-xs text-gray-400">CURRENT BID</div><div class="text-4xl font-black text-emerald-400">${cur()}${state.auction.currentBid}</div></div>
+                  <div class="text-right"><div class="text-xs text-gray-400">LEADER</div><div class="text-xl font-black text-amber-400">${leader ? leader.name : '—'}</div></div>
+                </div>
+              </div>
+            </div>
+          ` : `<div class="py-14 text-center text-gray-400">${user.role === 'ADMIN' ? `<button onclick="nextPendingPlayer()" class="btn px-5 py-2.5 rounded-xl bg-amber-500 text-gray-950 font-black">▶ Start Next Pending Player</button>` : 'Waiting for Admin...'}</div>`}
+          ${user.role === 'ADMIN' && p ? `
+            <div class="mt-5 pt-4 border-t border-gray-800 flex flex-wrap gap-2">
+              <button onclick="togglePause()" class="btn px-4 py-2 rounded-lg bg-amber-500 text-gray-950 font-bold text-sm">${state.auction.status === 'PAUSED' ? '▶ Resume' : '⏸ Pause'}</button>
+              <button onclick="markSold()" class="btn px-5 py-2 rounded-lg bg-emerald-600 font-black text-sm">✓ SOLD</button>
+              <button onclick="markUnsold()" class="btn px-5 py-2 rounded-lg bg-red-600 font-black text-sm">✕ UNSOLD</button>
+              <button onclick="nextPendingPlayer()" class="btn px-4 py-2 rounded-lg bg-blue-600 font-bold text-sm">Next →</button>
+            </div>` : ''}
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${state.teams.map(t => {
+            const isLeader = state.auction.highestBidderId === t.id;
+            const isSkipped = state.auction.passedTeamIds.includes(t.id);
+            const allowed = user.role === "ADMIN" || user.teamId === t.id;
+            const canBid = state.auction.status === "LIVE" && p && !isLeader && !isSkipped && t.budget >= nextBid && allowed;
+            const canSkip = state.auction.status === "LIVE" && p && !isLeader && !isSkipped && allowed;
+            return `
+              <div class="glass rounded-xl p-4 ${isLeader ? 'ring-2 ring-emerald-400' : ''}">
+                <div class="flex justify-between"><div><div class="font-black">${t.name}</div><div class="text-xs text-gray-400">Players: ${t.squad.length}</div></div><div class="text-right text-emerald-400 font-black">${cur()}${t.budget}</div></div>
+                <div class="flex gap-2 mt-3">
+                  <button onclick="placeBid('${t.id}')" ${canBid ? '' : 'disabled'} class="btn flex-1 py-2.5 rounded-lg font-black text-sm ${isLeader ? 'bg-emerald-500/20 text-emerald-300' : 'bg-blue-600'}">${isLeader ? '✓ LEADING' : isSkipped ? 'SKIPPED' : `BID ${cur()}${nextBid || state.settings.bidIncrement}`}</button>
+                  <button onclick="skipLot('${t.id}')" ${canSkip ? '' : 'disabled'} class="btn px-4 py-2.5 rounded-lg font-black text-sm bg-red-600">Skip</button>
+                </div>
+              </div>`;
+          }).join("")}
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <h3 class="font-black text-sm uppercase mb-3">Live Bid History</h3>
+        <div class="space-y-2 max-h-[420px] overflow-y-auto">
+          ${state.auction.bidHistory.length ? state.auction.bidHistory.map(b => `<div class="p-2.5 rounded-lg bg-gray-950 border border-gray-800 flex justify-between text-sm"><div><div class="font-bold">${b.teamName}</div><div class="text-[11px] text-gray-500">${b.time}</div></div><div class="font-black ${b.amount === 'SKIPPED' ? 'text-red-400' : 'text-emerald-400'}">${b.amount === 'SKIPPED' ? 'SKIPPED' : cur() + b.amount}</div></div>`).join("") : `<div class="text-gray-500 text-sm text-center py-8">No bids yet</div>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderAdmin() {
+  return `
+    <div class="space-y-4">
+      <div class="glass rounded-2xl p-4">
+        <h3 class="font-black mb-3">Teams</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          ${state.teams.map(t => `<div class="bg-gray-950 border border-gray-800 rounded-xl p-3 space-y-2"><input id="tname-${t.id}" value="${t.name}" class="w-full px-2 py-1.5 rounded bg-gray-900 border border-gray-700 text-sm font-bold" /><div class="flex gap-2"><input id="tbudget-${t.id}" type="number" value="${t.budget}" class="w-1/2 px-2 py-1.5 rounded bg-gray-900 border border-gray-700 text-xs" /><input id="tpin-${t.id}" value="${t.pin}" class="w-1/2 px-2 py-1.5 rounded bg-gray-900 border border-gray-700 text-xs" /></div><button onclick="updateTeam('${t.id}')" class="btn w-full py-1.5 rounded bg-blue-600 text-xs font-bold">Save Team</button></div>`).join("")}
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <h3 class="font-black">Add Player</h3>
+        <form onsubmit="addPlayer(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+          <input id="p-name" placeholder="Player Name" required class="px-3 py-2 rounded bg-gray-950 border border-gray-700 text-sm" />
+          <select id="p-cat" class="px-3 py-2 rounded bg-gray-950 border border-gray-700 text-sm">${state.categories.map(c => `<option>${c}</option>`).join("")}</select>
+          <input id="p-base" type="number" value="200" class="px-3 py-2 rounded bg-gray-950 border border-gray-700 text-sm" />
+          <input id="p-photo" placeholder="Photo URL" class="px-3 py-2 rounded bg-gray-950 border border-gray-700 text-sm" />
+          <button type="submit" class="btn px-4 py-2 rounded bg-amber-500 text-gray-950 font-black text-sm">+ Add</button>
+        </form>
+        <table class="w-full text-sm text-left"><tbody class="divide-y divide-gray-800">${state.players.map(p => `<tr><td class="py-2 font-bold">${p.name}</td><td>${p.category}</td><td>${cur()}${p.basePrice}</td><td>${p.status}</td><td class="text-right space-x-1">${p.status !== 'SOLD' ? `<button onclick="startPlayerAuction('${p.id}')" class="btn px-2.5 py-1 rounded bg-emerald-600 text-xs font-bold">Start Bid</button>` : ''}<button onclick="deletePlayer('${p.id}')" class="btn px-2.5 py-1 rounded bg-red-600 text-xs font-bold">Delete</button></td></tr>`).join("")}</tbody></table>
+      </div>
+      <div class="glass rounded-2xl p-4 flex flex-wrap gap-2 items-center">
+        <input id="set-league" value="${state.settings.leagueName}" class="px-3 py-2 rounded bg-gray-950 border border-gray-700 text-sm" />
+        <input id="set-inc" type="number" value="${state.settings.bidIncrement}" class="w-28 px-3 py-2 rounded bg-gray-950 border border-gray-700 text-sm" />
+        <button onclick="updateSettings()" class="btn px-4 py-2 rounded bg-emerald-600 font-bold text-sm">Save</button>
+        <button onclick="resetAllData()" class="btn px-3 py-2 rounded bg-red-900/70 text-xs font-bold ml-auto">Reset All</button>
+      </div>
+    </div>`;
+}
+
+function renderSquads() {
+  const selected = getTeam(selectedSquadTeamId) || state.teams[0];
+  return `
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${state.teams.map(t => `<button onclick="selectedSquadTeamId='${t.id}'; render();" class="glass text-left rounded-xl p-4 btn ${selected.id === t.id ? 'ring-2 ring-amber-400' : ''}"><div class="font-black">${t.name}</div><div class="text-xs text-gray-400">Players: ${t.squad.length}</div><div class="text-lg font-black text-emerald-400">${cur()}${t.budget} left</div></button>`).join("")}</div>
+      <div class="glass rounded-2xl p-4"><h3 class="font-black mb-3">${selected.name} Squad</h3>${selected.squad.length ? `<table class="w-full text-sm">${selected.squad.map(s => `<tr><td class="py-1.5 font-bold">${s.name}</td><td>${s.category}</td><td class="text-right text-emerald-400">${cur()}${s.price}</td></tr>`).join("")}</table>` : `<div class="text-gray-500 text-sm">No players yet.</div>`}</div>
+    </div>`;
+}
+
+function renderHistory() {
+  const rows = state.history.filter(h => (historyFilter.status === "ALL" || h.status === historyFilter.status) && (!historyFilter.search || h.playerName.toLowerCase().includes(historyFilter.search.toLowerCase())));
+  return `
+    <div class="glass rounded-2xl p-4 space-y-3">
+      <div class="flex gap-2">
+        <input placeholder="Search..." value="${historyFilter.search}" oninput="historyFilter.search=this.value; render();" class="px-3 py-2 rounded bg-gray-950 border border-gray-700 text-sm" />
+        <select onchange="historyFilter.status=this.value; render();" class="px-3 py-2 rounded bg-gray-950 border border-gray-700 text-sm"><option value="ALL">All</option><option value="SOLD">SOLD</option><option value="UNSOLD">UNSOLD</option></select>
+      </div>
+      <table class="w-full text-sm">${rows.map(h => `<tr><td class="py-2 font-bold">${h.playerName}</td><td>${h.teamName}</td><td class="text-emerald-400">${h.status === 'SOLD' ? cur() + h.soldPrice : '—'}</td><td>${h.status}</td><td class="text-xs text-gray-400">${h.dateTime}</td></tr>`).join("")}</table>
+    </div>`;
+}
+
+function render() {
+  const root = document.getElementById("app");
+  if (!user) { root.innerHTML = renderLogin(); return; }
+  root.innerHTML = renderHeader() + (activeTab === "admin" && user.role === "ADMIN" ? renderAdmin() : activeTab === "squads" ? renderSquads() : activeTab === "history" ? renderHistory() : renderLiveScreen());
+}
+</script>
+</body>
 </html>
