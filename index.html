@@ -720,3 +720,314 @@ function render() {
 </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create New Team</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 24px 16px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      margin-bottom: 14px;
+      color: #38bdf8;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: #38bdf8;
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 42px;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      background: #0f172a;
+      cursor: pointer;
+      padding: 2px;
+    }
+
+    button {
+      background: #0ea5e9;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    button:hover {
+      background: #0284c7;
+    }
+
+    .team-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .team-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      border-left: 5px solid #38bdf8;
+    }
+
+    .team-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .team-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .team-short {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #e2e8f0;
+    }
+
+    .team-meta {
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    .team-budget {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #4ade80;
+    }
+
+    .delete-btn {
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      margin-top: 6px;
+      border-radius: 6px;
+      align-self: flex-start;
+    }
+
+    .delete-btn:hover {
+      background: #dc2626;
+    }
+
+    .empty {
+      color: #64748b;
+      font-size: 0.95rem;
+      padding: 12px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- New Team Form -->
+    <div class="card">
+      <h2>+ Create New Team</h2>
+      <form id="createTeamForm" class="form-grid">
+        <div class="input-group">
+          <label for="teamName">Team Name *</label>
+          <input type="text" id="teamName" placeholder="e.g. Team AI" required />
+        </div>
+
+        <div class="input-group">
+          <label for="teamShort">Short Code (3-4 letters)</label>
+          <input type="text" id="teamShort" maxlength="4" placeholder="e.g. TAI" />
+        </div>
+
+        <div class="input-group">
+          <label for="teamOwner">Owner / Captain</label>
+          <input type="text" id="teamOwner" placeholder="e.g. Yeasin" />
+        </div>
+
+        <div class="input-group">
+          <label for="teamBudget">Starting Budget *</label>
+          <input type="number" id="teamBudget" min="0" value="10000" required />
+        </div>
+
+        <div class="input-group">
+          <label for="teamColor">Team Color</label>
+          <input type="color" id="teamColor" value="#38bdf8" />
+        </div>
+
+        <div class="input-group" style="justify-content: flex-end;">
+          <button type="submit">Create Team</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Teams List -->
+    <div class="card">
+      <h2>Created Teams (<span id="teamCount">0</span>)</h2>
+      <div id="teamList" class="team-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'app_teams_data';
+    let teams = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+    const form = document.getElementById('createTeamForm');
+    const teamListEl = document.getElementById('teamList');
+    const teamCountEl = document.getElementById('teamCount');
+
+    function saveTeams() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(teams));
+    }
+
+    function renderTeams() {
+      teamCountEl.textContent = teams.length;
+
+      if (teams.length === 0) {
+        teamListEl.innerHTML = '<div class="empty">No teams created yet. Add your first team above!</div>';
+        return;
+      }
+
+      teamListEl.innerHTML = teams.map(team => `
+        <div class="team-card" style="border-left-color: ${team.color}">
+          <div class="team-header">
+            <span class="team-name">${escapeHtml(team.name)}</span>
+            <span class="team-short">${escapeHtml(team.shortCode)}</span>
+          </div>
+          <div class="team-meta">Owner/Captain: ${escapeHtml(team.owner || 'N/A')}</div>
+          <div class="team-budget">Budget: ৳${Number(team.budget).toLocaleString()}</div>
+          <button class="delete-btn" onclick="deleteTeam('${team.id}')">Delete</button>
+        </div>
+      `).join('');
+    }
+
+    function deleteTeam(id) {
+      teams = teams.filter(t => t.id !== id);
+      saveTeams();
+      renderTeams();
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById('teamName').value.trim();
+      const shortInput = document.getElementById('teamShort').value.trim().toUpperCase();
+      const owner = document.getElementById('teamOwner').value.trim();
+      const budget = Number(document.getElementById('teamBudget').value);
+      const color = document.getElementById('teamColor').value;
+
+      if (!name) return;
+
+      const newTeam = {
+        id: Date.now().toString(),
+        name,
+        shortCode: shortInput || name.substring(0, 3).toUpperCase(),
+        owner,
+        budget,
+        color,
+        players: [] // অকশন বা স্কোয়াডের প্লেয়ার এখানে অ্যাড হবে
+      };
+
+      teams.push(newTeam);
+      saveTeams();
+      renderTeams();
+      form.reset();
+      document.getElementById('teamBudget').value = 10000;
+      document.getElementById('teamColor').value = '#38bdf8';
+    });
+
+    renderTeams();
+  </script>
+</body>
+</html>
