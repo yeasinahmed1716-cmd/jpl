@@ -404,7 +404,7 @@
           <input type="text" id="newTName" placeholder="Team Name" />
           <input type="email" id="newTEmail" placeholder="Team Email (e.g. team5@gmail.com)" />
           <input type="text" id="newTPass" placeholder="Password (e.g. 1234)" value="1234" />
-          <input type="number" id="newTBudget" placeholder="Budget (e.g. 10000)" value="10000" />
+          <input type="number" id="newTBudget" placeholder="Budget (e.g. 2000)" value="2000" />
 
           <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:4px;">Team Logo (Optional)</label>
           <div class="upload-row">
@@ -466,7 +466,7 @@
         name: t.name || `Team ${idx + 1}`,
         email: t.email || `team${idx + 1}@gmail.com`,
         pass: t.pass || '1234',
-        budget: typeof t.budget === 'number' ? t.budget : 10000,
+        budget: typeof t.budget === 'number' ? t.budget : 2000,
         logo: t.logo || '',
         skipped: !!t.skipped
       })),
@@ -628,6 +628,23 @@
       const t = state.teams.find(x => x.id === teamId);
       if (t) { t.logo = dataUrl; populateTeamDropdown(); saveState(); }
     });
+  }
+
+  function editTeamBudget(teamId) {
+    if (!currentUser || currentUser.role !== 'admin') return;
+    const t = state.teams.find(x => x.id === teamId);
+    if (!t) return;
+
+    const input = prompt(`${t.name} এর নতুন বাজেট লিখুন (৳):`, String(t.budget));
+    if (input === null) return;
+
+    const newBudget = Number(input);
+    if (Number.isNaN(newBudget) || newBudget < 0) {
+      return alert('সঠিক বাজেট নম্বর দিন (0 বা তার বেশি)।');
+    }
+
+    t.budget = Math.round(newBudget);
+    saveState();
   }
 
   function toggleTeamSkip(teamId) {
@@ -901,7 +918,7 @@
     const name = document.getElementById('newTName').value.trim();
     const email = document.getElementById('newTEmail').value.trim().toLowerCase();
     const pass = document.getElementById('newTPass').value.trim() || '1234';
-    const budget = parseInt(document.getElementById('newTBudget').value, 10) || 10000;
+    const budget = parseInt(document.getElementById('newTBudget').value, 10) || 2000;
     if (!name || !email) return alert('Enter team name and email!');
 
     const existing = state.teams.find(t => t.email.toLowerCase() === email);
@@ -1010,6 +1027,7 @@
                Logo
                <input type="file" accept="image/*" style="display:none;" onchange="updateTeamLogo('${t.id}', event)" />
              </label>
+             <button type="button" class="mini-btn mini-green" onclick="editTeamBudget('${t.id}')">Edit Budget</button>
              <button type="button" class="mini-btn ${t.skipped ? 'mini-green' : 'mini-amber'}" onclick="toggleTeamSkip('${t.id}')">
                ${t.skipped ? 'Resume' : 'Skip'}
              </button>
