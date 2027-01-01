@@ -105,10 +105,31 @@
       text-align: center;
       margin-bottom: 14px;
     }
+    .stage-photo-wrap {
+      width: 116px;
+      height: 116px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      border: 3px solid var(--amber);
+      background: #0b1120;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      font-weight: 800;
+      color: var(--amber);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .stage-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
     .player-name { font-size: 26px; font-weight: 800; color: #fff; }
     .player-role { font-size: 13px; color: var(--amber); font-weight: 700; margin-top: 4px; }
     .bid-price { font-size: 38px; font-weight: 900; color: var(--green); margin: 14px 0 6px; }
-    .bidder { font-size: 14px; color: var(--muted); }
+    .bidder {
+      font-size: 14px; color: var(--muted);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
     .bidder strong { color: #60a5fa; }
 
     .call-badges { display: flex; justify-content: center; gap: 10px; margin: 16px 0; }
@@ -122,19 +143,55 @@
     .row-btns .btn { flex: 1; min-width: 100px; }
 
     .team-item {
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
       padding: 10px 12px; background: var(--card2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px;
     }
-    .team-item small { color: var(--muted); display: block; font-size: 11px; }
-    .budget-val { font-weight: 800; color: var(--green); font-size: 14px; }
+    .team-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .team-item small { color: var(--muted); display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .budget-val { font-weight: 800; color: var(--green); font-size: 14px; white-space: nowrap; }
 
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
     th { color: var(--muted); font-weight: 600; }
     .tag { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
     .tag-sold { background: rgba(16,185,129,0.2); color: #34d399; }
     .tag-unsold { background: rgba(239,68,68,0.2); color: #f87171; }
     .tag-live { background: rgba(245,158,11,0.2); color: #fbbf24; }
+
+    .player-cell { display: flex; align-items: center; gap: 10px; }
+    .p-thumb {
+      width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+      border: 1px solid var(--border); background: #0b1120; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; color: var(--amber);
+    }
+    .t-logo {
+      width: 36px; height: 36px; border-radius: 8px; object-fit: cover;
+      border: 1px solid var(--border); background: #0b1120; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; color: #34d399;
+    }
+    .t-logo-sm {
+      width: 24px; height: 24px; border-radius: 6px; object-fit: cover;
+      border: 1px solid var(--border); background: #0b1120; display: none;
+    }
+    .upload-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .upload-preview {
+      width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--border);
+      background: #0b1120; overflow: hidden; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted);
+    }
+    .upload-preview.square { border-radius: 8px; }
+    .upload-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .mini-upload-btn {
+      font-size: 10px; color: #60a5fa; cursor: pointer; display: inline-block; margin-top: 2px;
+    }
+    .login-team-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .login-team-row select { margin-bottom: 0; }
   </style>
 </head>
 <body>
@@ -156,7 +213,10 @@
 
       <!-- TEAM LOGIN -->
       <div class="section-label label-green">TEAM / TEAM ADMIN LOGIN</div>
-      <select id="teamSelect" onchange="autoFillTeamEmail()"></select>
+      <div class="login-team-row">
+        <div id="loginTeamLogo" class="upload-preview square" style="width:44px;height:44px;">Logo</div>
+        <select id="teamSelect" onchange="autoFillTeamEmail()"></select>
+      </div>
       <input type="email" id="teamEmail" placeholder="Team Email" />
       <input type="password" id="teamPass" placeholder="Password (Default: 1234)" />
       <button class="btn btn-green" onclick="loginTeam()">Login as Team</button>
@@ -188,10 +248,15 @@
           </h3>
 
           <div class="player-stage">
+            <div id="stagePhoto" class="stage-photo-wrap">?</div>
             <div id="stageName" class="player-name">No Active Player</div>
             <div id="stageRole" class="player-role">Admin will start the next player</div>
             <div id="stageBid" class="bid-price">৳ 0</div>
-            <div class="bidder">Highest Bidder: <strong id="stageBidder">None</strong></div>
+            <div class="bidder">
+              Highest Bidder:
+              <img id="stageBidderLogo" class="t-logo-sm" alt="Team Logo" />
+              <strong id="stageBidder">None</strong>
+            </div>
 
             <div class="call-badges">
               <div id="call1Pill" class="call-pill">CALL 1</div>
@@ -208,7 +273,7 @@
               <button class="btn btn-blue" onclick="placeBid(50)">+ ৳50 Bid</button>
             </div>
             <p style="font-size:12px; color:var(--muted); margin-top:8px; text-align:center;">
-              নতুন বিড পড়লে কল কাউন্ট স্বয়ংক্রিয়ভাবে ০-তে রিসেট হবে।
+              নতুন বিড পড়লে কল কাউন্ট স্বয়ংক্রিয়ভাবে ০-তে রিসেট হবে।
             </p>
           </div>
 
@@ -225,7 +290,7 @@
               <button class="btn btn-blue" onclick="nextPlayer()">Next Player →</button>
             </div>
             <p style="font-size:12px; color:var(--muted); margin-top:8px;">
-              * নিয়ম: Call 1 → Call 2 → Call 3 দেওয়ার পরই SOLD বাটন অ্যাক্টিভ হবে।
+              নিয়ম: Call 1 → Call 2 → Call 3 দেওয়ার পরই SOLD বাটন অ্যাক্টিভ হবে।
             </p>
           </div>
         </div>
@@ -268,6 +333,13 @@
             <option>Wicket Keeper</option>
           </select>
           <input type="number" id="newPBase" placeholder="Base Price (e.g. 500)" value="500" />
+
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:4px;">Player Photo (Optional)</label>
+          <div class="upload-row">
+            <div id="newPPreview" class="upload-preview">Pic</div>
+            <input type="file" id="newPPhoto" accept="image/*" style="margin-bottom:0;" onchange="previewNewPhoto(event)" />
+          </div>
+
           <button class="btn btn-blue" onclick="addPlayer()">+ Add Player</button>
         </div>
 
@@ -278,6 +350,13 @@
           <input type="email" id="newTEmail" placeholder="Team Email (e.g. team5@gmail.com)" />
           <input type="text" id="newTPass" placeholder="Password (e.g. 1234)" value="1234" />
           <input type="number" id="newTBudget" placeholder="Budget (e.g. 10000)" value="10000" />
+
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:4px;">Team Logo (Optional)</label>
+          <div class="upload-row">
+            <div id="newTLogoPreview" class="upload-preview square">Logo</div>
+            <input type="file" id="newTLogo" accept="image/*" style="margin-bottom:0;" onchange="previewNewTeamLogo(event)" />
+          </div>
+
           <button class="btn btn-green" onclick="addTeam()">+ Save Team</button>
         </div>
       </div>
@@ -291,15 +370,15 @@
   const DEFAULT_DATA = {
     admin: { email: 'admin@jpl.com', pass: 'admin123' },
     teams: [
-      { id: 't1', label: 'TEAM 1', name: 'Team AI', email: 'team1@gmail.com', pass: '1234', budget: 10000 },
-      { id: 't2', label: 'TEAM 2', name: 'Jankhali Warriors', email: 'team2@gmail.com', pass: '1234', budget: 10000 },
-      { id: 't3', label: 'TEAM 3', name: 'Unique Riders', email: 'team3@gmail.com', pass: '1234', budget: 10000 },
-      { id: 't4', label: 'TEAM 4', name: 'শাঁখারীকাঠী সুপার স্টার', email: 'team4@gmail.com', pass: '1234', budget: 10000 }
+      { id: 't1', label: 'TEAM 1', name: 'Team AI', email: 'team1@gmail.com', pass: '1234', budget: 10000, logo: '' },
+      { id: 't2', label: 'TEAM 2', name: 'Jankhali Warriors', email: 'team2@gmail.com', pass: '1234', budget: 10000, logo: '' },
+      { id: 't3', label: 'TEAM 3', name: 'Unique Riders', email: 'team3@gmail.com', pass: '1234', budget: 10000, logo: '' },
+      { id: 't4', label: 'TEAM 4', name: 'শাঁখারীকাঠী সুপার স্টার', email: 'team4@gmail.com', pass: '1234', budget: 10000, logo: '' }
     ],
     players: [
-      { id: 1, name: 'Sakib', role: 'All-Rounder', base: 500, status: 'pending', soldTo: null, soldPrice: 0 },
-      { id: 2, name: 'Tamim', role: 'Batsman', base: 500, status: 'pending', soldTo: null, soldPrice: 0 },
-      { id: 3, name: 'Taskin', role: 'Bowler', base: 400, status: 'pending', soldTo: null, soldPrice: 0 }
+      { id: 1, name: 'Sakib', role: 'All-Rounder', base: 500, status: 'pending', soldTo: null, soldPrice: 0, photo: '' },
+      { id: 2, name: 'Tamim', role: 'Batsman', base: 500, status: 'pending', soldTo: null, soldPrice: 0, photo: '' },
+      { id: 3, name: 'Taskin', role: 'Bowler', base: 400, status: 'pending', soldTo: null, soldPrice: 0, photo: '' }
     ],
     auction: {
       activePlayerId: 1,
@@ -311,6 +390,8 @@
 
   let state = loadState();
   let currentUser = null; // { role: 'admin' | 'team', teamId?: string }
+  let pendingNewPhotoData = '';
+  let pendingNewTeamLogoData = '';
 
   function loadState() {
     try {
@@ -344,16 +425,97 @@
     }
   });
 
+  // Compress uploaded image/logo to max 200x200 JPEG Base64
+  function compressImage(file, callback) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 200;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        callback(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function previewNewPhoto(event) {
+    const file = event.target.files[0];
+    if (!file) {
+      pendingNewPhotoData = '';
+      document.getElementById('newPPreview').innerHTML = 'Pic';
+      return;
+    }
+    compressImage(file, (dataUrl) => {
+      pendingNewPhotoData = dataUrl;
+      document.getElementById('newPPreview').innerHTML = `<img src="${dataUrl}" alt="Preview" />`;
+    });
+  }
+
+  function updateExistingPhoto(playerId, event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    compressImage(file, (dataUrl) => {
+      const p = state.players.find(x => x.id === playerId);
+      if (p) {
+        p.photo = dataUrl;
+        saveState();
+      }
+    });
+  }
+
+  function previewNewTeamLogo(event) {
+    const file = event.target.files[0];
+    if (!file) {
+      pendingNewTeamLogoData = '';
+      document.getElementById('newTLogoPreview').innerHTML = 'Logo';
+      return;
+    }
+    compressImage(file, (dataUrl) => {
+      pendingNewTeamLogoData = dataUrl;
+      document.getElementById('newTLogoPreview').innerHTML = `<img src="${dataUrl}" alt="Logo Preview" />`;
+    });
+  }
+
+  function updateTeamLogo(teamId, event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    compressImage(file, (dataUrl) => {
+      const t = state.teams.find(x => x.id === teamId);
+      if (t) {
+        t.logo = dataUrl;
+        populateTeamDropdown();
+        saveState();
+      }
+    });
+  }
+
   function populateTeamDropdown() {
     const sel = document.getElementById('teamSelect');
+    const prevVal = sel.value;
     sel.innerHTML = state.teams.map(t => `<option value="${t.id}">${t.label} - ${t.name}</option>`).join('');
+    if (prevVal && state.teams.some(t => t.id === prevVal)) sel.value = prevVal;
     autoFillTeamEmail();
   }
 
   function autoFillTeamEmail() {
     const tid = document.getElementById('teamSelect').value;
     const team = state.teams.find(t => t.id === tid);
-    if (team) document.getElementById('teamEmail').value = team.email;
+    if (team) {
+      document.getElementById('teamEmail').value = team.email;
+      const logoBox = document.getElementById('loginTeamLogo');
+      logoBox.innerHTML = team.logo
+        ? `<img src="${team.logo}" alt="${team.name}" />`
+        : (team.name ? team.name.charAt(0).toUpperCase() : 'Logo');
+    }
   }
 
   function setError(msg) {
@@ -411,6 +573,7 @@
   function resetAllData() {
     if (!confirm('Reset all players, bids and teams to default?')) return;
     state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    populateTeamDropdown();
     saveState();
   }
 
@@ -434,7 +597,7 @@
 
     state.auction.currentBid = nextBid;
     state.auction.highestBidderId = team.id;
-    state.auction.callCount = 0; // নতুন বিড পড়লে কল কাউন্ট ০
+    state.auction.callCount = 0; // নতুন বিড পড়লে কল কাউন্ট ০
     saveState();
   }
 
@@ -495,8 +658,16 @@
     if (!name) return alert('Enter player name!');
 
     const newId = Date.now();
-    state.players.push({ id: newId, name, role, base, status: 'pending', soldTo: null, soldPrice: 0 });
+    state.players.push({
+      id: newId, name, role, base, status: 'pending', soldTo: null, soldPrice: 0,
+      photo: pendingNewPhotoData || ''
+    });
+
     document.getElementById('newPName').value = '';
+    document.getElementById('newPPhoto').value = '';
+    pendingNewPhotoData = '';
+    document.getElementById('newPPreview').innerHTML = 'Pic';
+
     if (!getActivePlayer() || getActivePlayer().status !== 'pending') {
       state.auction.activePlayerId = newId;
       state.auction.currentBid = base;
@@ -518,15 +689,22 @@
       existing.name = name;
       existing.pass = pass;
       existing.budget = budget;
+      if (pendingNewTeamLogoData) existing.logo = pendingNewTeamLogoData;
     } else {
       state.teams.push({
         id: 't' + Date.now(),
         label: 'TEAM ' + (state.teams.length + 1),
-        name, email, pass, budget
+        name, email, pass, budget,
+        logo: pendingNewTeamLogoData || ''
       });
     }
+
     document.getElementById('newTName').value = '';
     document.getElementById('newTEmail').value = '';
+    document.getElementById('newTLogo').value = '';
+    pendingNewTeamLogoData = '';
+    document.getElementById('newTLogoPreview').innerHTML = 'Logo';
+
     populateTeamDropdown();
     saveState();
   }
@@ -551,10 +729,25 @@
     const player = getActivePlayer();
     const bidder = state.teams.find(t => t.id === state.auction.highestBidderId);
 
+    const stagePhoto = document.getElementById('stagePhoto');
+    if (player && player.photo) {
+      stagePhoto.innerHTML = `<img src="${player.photo}" alt="${player.name}" />`;
+    } else {
+      stagePhoto.textContent = player && player.name ? player.name.charAt(0).toUpperCase() : '?';
+    }
+
     document.getElementById('stageName').textContent = player ? player.name : 'No Active Player';
     document.getElementById('stageRole').textContent = player ? `${player.role} • Base: ৳${player.base}` : '';
     document.getElementById('stageBid').textContent = `৳ ${state.auction.currentBid || 0}`;
     document.getElementById('stageBidder').textContent = bidder ? bidder.name : 'None';
+
+    const bidderLogoEl = document.getElementById('stageBidderLogo');
+    if (bidder && bidder.logo) {
+      bidderLogoEl.src = bidder.logo;
+      bidderLogoEl.style.display = 'inline-block';
+    } else {
+      bidderLogoEl.style.display = 'none';
+    }
 
     const tag = document.getElementById('liveStatusTag');
     if (!player) {
@@ -575,23 +768,60 @@
     const soldBtn = document.getElementById('soldBtn');
     soldBtn.disabled = !(state.auction.callCount >= 3 && player && player.status === 'pending' && bidder);
 
-    document.getElementById('teamsList').innerHTML = state.teams.map(t => `
-      <div class="team-item">
-        <div>
-          <strong>${t.name}</strong>
-          <small>${t.email} • Pass: ${isAdmin ? t.pass : '••••'}</small>
+    document.getElementById('teamsList').innerHTML = state.teams.map(t => {
+      const logoEl = t.logo
+        ? `<img src="${t.logo}" class="t-logo" alt="${t.name}" />`
+        : `<span class="t-logo">${t.name.charAt(0).toUpperCase()}</span>`;
+
+      const logoBtn = isAdmin
+        ? `<label class="mini-upload-btn">
+             Logo
+             <input type="file" accept="image/*" style="display:none;" onchange="updateTeamLogo('${t.id}', event)" />
+           </label>`
+        : '';
+
+      return `
+        <div class="team-item">
+          <div class="team-left">
+            ${logoEl}
+            <div style="min-width:0;">
+              <strong>${t.name}</strong>
+              <small>${t.email} • Pass: ${isAdmin ? t.pass : '••••'}</small>
+              ${logoBtn}
+            </div>
+          </div>
+          <div class="budget-val">৳ ${t.budget}</div>
         </div>
-        <div class="budget-val">৳ ${t.budget}</div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
 
     document.getElementById('playersTable').innerHTML = state.players.map(p => {
       let badge = '<span class="tag tag-live">Pending</span>';
       if (p.status === 'sold') badge = `<span class="tag tag-sold">${p.soldTo}</span>`;
       if (p.status === 'unsold') badge = `<span class="tag tag-unsold">Unsold</span>`;
+
+      const thumb = p.photo
+        ? `<img src="${p.photo}" class="p-thumb" alt="${p.name}" />`
+        : `<span class="p-thumb">${p.name.charAt(0).toUpperCase()}</span>`;
+
+      const changeBtn = isAdmin
+        ? `<label class="mini-upload-btn">
+             Change pic
+             <input type="file" accept="image/*" style="display:none;" onchange="updateExistingPhoto(${p.id}, event)" />
+           </label>`
+        : '';
+
       return `
         <tr>
-          <td><strong>${p.name}</strong></td>
+          <td>
+            <div class="player-cell">
+              ${thumb}
+              <div>
+                <strong>${p.name}</strong>
+                ${changeBtn}
+              </div>
+            </div>
+          </td>
           <td>${p.role}</td>
           <td>৳${p.base}</td>
           <td>${badge}</td>
