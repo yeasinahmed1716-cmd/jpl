@@ -188,6 +188,10 @@
     .mini-upload-btn {
       font-size: 10px; color: #60a5fa; cursor: pointer; display: inline-block; margin-top: 2px;
     }
+    .go-live-btn {
+      background: none; border: none; color: #34d399; font-size: 10px;
+      font-weight: 700; cursor: pointer; padding: 0; margin-top: 2px;
+    }
     .login-team-row {
       display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
     }
@@ -597,7 +601,7 @@
 
     state.auction.currentBid = nextBid;
     state.auction.highestBidderId = team.id;
-    state.auction.callCount = 0; // নতুন বিড পড়লে কল কাউন্ট ০
+    state.auction.callCount = 0;
     saveState();
   }
 
@@ -640,12 +644,29 @@
 
   function nextPlayer() {
     if (!currentUser || currentUser.role !== 'admin') return;
-    const pending = state.players.find(p => p.status === 'pending' && p.id !== state.auction.activePlayerId)
+    const currentIdx = state.players.findIndex(p => p.id === state.auction.activePlayerId);
+    const ordered = [
+      ...state.players.slice(currentIdx + 1),
+      ...state.players.slice(0, currentIdx + 1)
+    ];
+    const pending = ordered.find(p => p.status === 'pending' && p.id !== state.auction.activePlayerId)
       || state.players.find(p => p.status === 'pending');
 
     if (!pending) return alert('All players are finished!');
     state.auction.activePlayerId = pending.id;
     state.auction.currentBid = pending.base;
+    state.auction.highestBidderId = null;
+    state.auction.callCount = 0;
+    saveState();
+  }
+
+  function bringPlayerToStage(playerId) {
+    if (!currentUser || currentUser.role !== 'admin') return;
+    const player = state.players.find(p => p.id === playerId);
+    if (!player) return;
+
+    state.auction.activePlayerId = player.id;
+    state.auction.currentBid = player.soldPrice || player.base;
     state.auction.highestBidderId = null;
     state.auction.callCount = 0;
     saveState();
@@ -804,11 +825,14 @@
         ? `<img src="${p.photo}" class="p-thumb" alt="${p.name}" />`
         : `<span class="p-thumb">${p.name.charAt(0).toUpperCase()}</span>`;
 
-      const changeBtn = isAdmin
-        ? `<label class="mini-upload-btn">
-             Change pic
-             <input type="file" accept="image/*" style="display:none;" onchange="updateExistingPhoto(${p.id}, event)" />
-           </label>`
+      const adminActions = isAdmin
+        ? `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+             <label class="mini-upload-btn">
+               Change pic
+               <input type="file" accept="image/*" style="display:none;" onchange="updateExistingPhoto(${p.id}, event)" />
+             </label>
+             <button type="button" class="go-live-btn" onclick="bringPlayerToStage(${p.id})">Go Live</button>
+           </div>`
         : '';
 
       return `
@@ -818,7 +842,7 @@
               ${thumb}
               <div>
                 <strong>${p.name}</strong>
-                ${changeBtn}
+                ${adminActions}
               </div>
             </div>
           </td>
